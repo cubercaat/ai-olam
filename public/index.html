@@ -393,8 +393,8 @@ function textSprite(text, {bg="rgba(15,20,36,.84)", fg="#eef3f7", size=44, scale
 }
 
 /* ---- ground, streets, lamps, square ---- */
-// Streets are laid only where the city has grown: the lots built so far plus a margin of empty
-// lots. Beyond that is open land with groves, and the network extends as people build.
+// Streets cover the whole city. Cross streets come every 10 lots, so blocks are long and leave
+// green space between the back rows of houses.
 let ROUNDABOUTS = [];          // ad pillars inside the built-up area
 let adCubes = null, devPlots = 0;
 const roadsRoot = new THREE.Group(); scene.add(roadsRoot);
@@ -491,13 +491,6 @@ function buildRoads(nPlots){
       }
     }
   }
-  // open land outside the built-up area: scattered groves
-  for (let i = 0; i < 700; i++) {
-    const x = (((i * 7919) % 1000) / 1000 * 2 - 1) * (LIMIT_X + 10), z = (((i * 104729) % 1000) / 1000 * 2 - 1) * (LIMIT_Z + 10);
-    const s = Math.round(z / STREET_GAP);
-    if (Math.abs(x) < segEnd(s) + 6 || Math.abs(x) < segEnd(s + (z > streetZ(s) ? 1 : -1)) + 6) continue;
-    for (let k = 0; k < 3; k++) add("tree", V(x + (k - 1) * 5, 0, z + ((k * 37) % 7) - 3), null, V(0.8 + k * 0.15, 0.8 + k * 0.15, 0.8 + k * 0.15));
-  }
   const MAT = {road: ROAD_MAT.road, walk: ROAD_MAT.walk, grass: ROAD_MAT.grass, dash: ROAD_MAT.yellow, zebra: ROAD_MAT.white};
   const KIND = {
     pole: [ROAD_GEO.pole, lambert("#252a38")], bulb: [ROAD_GEO.bulb, basic(NIGHT ? "#ffe3a0" : "#e9edf2")],
@@ -527,7 +520,7 @@ function buildRoads(nPlots){
   renderBillboards(billboards);       // places the cubes, hiding those replaced by the owner's own ads
 }
 // how many lots to lay streets for: everything built + room to grow
-const wantedPlots = () => Math.min(PLOTS.length, Math.max(1600, Math.ceil((buildings.reduce((m, b) => Math.max(m, b.plot ?? 0, b.yard ? b.yard.plot : 0), 0) + 900) / 400) * 400));
+const wantedPlots = () => PLOTS.length;     // streets cover the whole city
 
 /* ---- detailed buildings ---- */
 const FH = 1.6;

@@ -4,7 +4,7 @@
 // (roundabouts, some with an ad pillar). Every 5th street is a wide boulevard with trees.
 (function (root) {
   "use strict";
-  const STREET_GAP = 42, LOT = 14, AVENUE = 16, ROWS = 25, LOTS = 50;
+  const STREET_GAP = 50, LOT = 14, AVENUE = 16, ROWS = 25, LOTS = 50;
   const MINOR_GAP = 12, MAJOR_GAP = 20, HOUSE_OFFSET = 14;       // house centre distance from the street centre
   const NAMES = ["Navro'z","Chinor","Ipak yo'li","Bodomzor","Lola","Oqtepa","Yulduz","Sharq","Bahor","Zafar","Anhor","Gulobod","Mehr","Do'stlik","Bunyodkor","Olmazor","Ziyo","Kamalak","Tong","Nur","Baxt","Orzu","Umid","Istiqlol","Bog'bon","Sayhun","Jayhun","Afrosiyob","Registon","Samarqand","Buxoro","Xiva","Farg'ona","Termiz","Navoiy","Qo'qon","Marg'ilon","Zarafshon","Chorsu","Beshyog'och","Uchtepa","Qushbegi","Paxtakor","Shodlik","Tinchlik","Ilm","Kitob","Musiqa","Ustoz","Yoshlik","Sevgi"];
   const streetZ = s => s * STREET_GAP;
