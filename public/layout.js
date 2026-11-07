@@ -1,7 +1,7 @@
 // City plan shared by the server (require) and the Mini App (<script src="layout.js">).
 // 51 east-west streets × 50 lots × 2 sides of the main avenue × 2 sides of the street = 10 200 lots.
-// Every 5 lots a small cross street (traffic lights, zebra crossings), every 10 lots a cross avenue
-// (roundabout with an ad pillar in the middle). Every 5th street is a wide boulevard with trees.
+// Every 10 lots a small cross street (traffic lights, zebra crossings), every 20 lots a cross avenue
+// (roundabouts, some with an ad pillar). Every 5th street is a wide boulevard with trees.
 (function (root) {
   "use strict";
   const STREET_GAP = 42, LOT = 14, AVENUE = 16, ROWS = 25, LOTS = 50;
@@ -12,7 +12,7 @@
   const streetName = s => NAMES[(s + ROWS) % NAMES.length] + (isBoulevard(s) ? " shoh ko'chasi" : " ko'chasi");
   const streetWidth = s => (isBoulevard(s) ? 16 : 10);
   // x of lot j (0 = next to the main avenue)
-  const lotX = j => AVENUE / 2 + 9 + j * LOT + Math.floor(j / 5) * MINOR_GAP + Math.floor(j / 10) * (MAJOR_GAP - MINOR_GAP);
+  const lotX = j => AVENUE / 2 + 9 + j * LOT + Math.floor(j / 10) * MINOR_GAP + Math.floor(j / 20) * (MAJOR_GAP - MINOR_GAP);
   const LIMIT_X = lotX(LOTS - 1) + 14, LIMIT_Z = ROWS * STREET_GAP + 24;
 
   const PLOTS = [];
@@ -30,7 +30,7 @@
     const out = [];
     for (const dj of [1, -1]) {
       const j = p.j + dj;
-      if (j < 0 || j >= LOTS || Math.floor(j / 5) !== Math.floor(p.j / 5)) continue;
+      if (j < 0 || j >= LOTS || Math.floor(j / 10) !== Math.floor(p.j / 10)) continue;
       const n = INDEX.get(key(p.s, j, p.xs, p.side));
       if (n != null) out.push(n);
     }
@@ -39,19 +39,21 @@
 
   // Cross streets: "major" = avenue with roundabouts and ad pillars, "minor" = small street with traffic lights.
   const CROSSES = [{ x: 0, kind: "major", width: AVENUE }];
-  for (let k = 1; k < LOTS / 5; k++) {
-    const x = (lotX(k * 5 - 1) + lotX(k * 5)) / 2, major = k % 2 === 0;
+  for (let k = 1; k < LOTS / 10; k++) {
+    const x = (lotX(k * 10 - 1) + lotX(k * 10)) / 2, major = k % 2 === 0;
     for (const sx of [1, -1]) CROSSES.push({ x: sx * x, kind: major ? "major" : "minor", width: major ? 14 : 8 });
   }
   const MAJOR_X = CROSSES.filter(c => c.kind === "major").map(c => c.x);
   const CROSS_X = CROSSES.map(c => c.x);
-  function nearestCrossing(x, z) {           // nearest roundabout (where ad pillars stand)
-    let bx = 0, bd = Infinity;
-    for (const cx of MAJOR_X) { const d = Math.abs(cx - x); if (d < bd) { bd = d; bx = cx; } }
-    const s = Math.max(-ROWS, Math.min(ROWS, Math.round(z / STREET_GAP)));
-    return { x: bx, z: streetZ(s), s };
+  // Ad pillars stand on every other roundabout, in a staggered pattern, not on the main square.
+  const AD_SPOTS = [];
+  for (let s = -ROWS; s <= ROWS; s++) MAJOR_X.forEach((x, k) => { if (((s + k) % 2 + 2) % 2 === 0 && !(x === 0 && s === 0)) AD_SPOTS.push({ x, z: streetZ(s), s }); });
+  function nearestCrossing(x, z) {           // nearest ad pillar
+    let best = AD_SPOTS[0], bd = Infinity;
+    for (const p of AD_SPOTS) { const d = (p.x - x) ** 2 + (p.z - z) ** 2; if (d < bd) { bd = d; best = p; } }
+    return best;
   }
-  const isCrossing = (x, z) => MAJOR_X.some(cx => Math.abs(cx - x) < 0.01) && Math.abs(z / STREET_GAP - Math.round(z / STREET_GAP)) < 0.001 && Math.abs(z) <= ROWS * STREET_GAP;
+  const isCrossing = (x, z) => AD_SPOTS.some(p => Math.abs(p.x - x) < 0.01 && Math.abs(p.z - z) < 0.01);
 
   // City wall covered edge to edge by giant ad screens; watchtowers on the corners and in the middle of each side.
   const WALL_X = LIMIT_X + 24, WALL_Z = LIMIT_Z + 24, WALL_H = 96, SCREEN_Y = 50, SCREEN_H = 86, GAP = 1.5;
@@ -65,7 +67,7 @@
   for (const sz of [-1, 1]) TOWERS.push({ x: 0, z: sz * WALL_Z });
   const BALLOONS = 24;
 
-  const L = { STREET_GAP, LOT, AVENUE, ROWS, LOTS, NAMES, LIMIT_X, LIMIT_Z, PLOTS, CROSSES, CROSS_X, MAJOR_X, HOUSE_OFFSET,
+  const L = { AD_SPOTS, STREET_GAP, LOT, AVENUE, ROWS, LOTS, NAMES, LIMIT_X, LIMIT_Z, PLOTS, CROSSES, CROSS_X, MAJOR_X, HOUSE_OFFSET,
     WALL_X, WALL_Z, WALL_H, SCREEN_H, SCREENS, TOWERS, BALLOONS,
     streetZ, streetName, streetWidth, isBoulevard, lotX, neighbors, nearestCrossing, isCrossing,
     plotAt: i => PLOTS[i], address: p => `${streetName(p.s)}, ${p.num}-uy` };

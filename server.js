@@ -57,7 +57,7 @@ const routes = {
   "GET /api/config": () => ({
     ownerIg: CFG.ownerIg, maxFloors: CFG.maxFloors, extraBuilding: CFG.extraBuilding, plotCount: CFG.plotCount,
     maxBuildingsPerUser: CFG.maxBuildingsPerUser, floorTable: pricing.table(), kinds: BUILDING_KINDS, stageLimit: CFG.stageLimit,
-    yardPrice: CFG.yardPrice, yardItems: YARD_ITEMS, adMinFloors: CFG.adMinFloors, monitorMinFloors: city.MONITOR_MIN, balloonPrices: CFG.balloonPrices, ownerContact: CFG.ownerContact,
+    yardPrice: CFG.yardPrice, yardItems: YARD_ITEMS, adMinFloors: CFG.adMinFloors, monitorMinFloors: city.MONITOR_MIN, balloonPrices: CFG.balloonPrices, defaultAd: CFG.defaultAd, ownerContact: CFG.ownerContact,
   }),
   "GET /api/state": () => ({ buildings: db.buildings.map(city.publicBuilding), billboards: db.billboards || [], screens: db.screens || {}, balloons: city.balloonView(), chat: db.chat.slice(-80), online: hub.clients.size, voice: voice.view() }),
   "POST /api/session": (req) => {

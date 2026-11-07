@@ -318,7 +318,7 @@ if (TG) { TG.ready(); TG.expand(); try { TG.setHeaderColor("#0f1424"); TG.setBac
 const haptic = t => { try { TG && TG.HapticFeedback.notificationOccurred(t); } catch (e) {} };
 
 let CFG = {
-  ownerIg: "zafarx", ownerContact: "@zafarx", balloonPrices: [{hours:1,stars:20},{hours:12,stars:100},{hours:24,stars:150}], maxFloors: 50, extraBuilding: 50, plotCount: 10200, maxBuildingsPerUser: 0, stageLimit: 6, yardPrice: 30, adMinFloors: 10,
+  ownerIg: "zafarx", ownerContact: "@zafarx", defaultAd: {text: "CHORRAHA", sub: "Ilovani yuklab oling", link: ""}, balloonPrices: [{hours:1,stars:20},{hours:12,stars:100},{hours:24,stars:150}], maxFloors: 50, extraBuilding: 50, plotCount: 10200, maxBuildingsPerUser: 0, stageLimit: 6, yardPrice: 30, adMinFloors: 10,
   floorTable: (() => { let t = 0; return Array.from({length:50}, (_, i) => { const f = i + 1, pr = f <= 1 ? 0 : f <= 5 ? 10 : 20; t += pr; return {floor:f, price:pr, total:t}; }); })(),
 };
 const YARD_ITEMS = [{id:"basseyn",name:"🏊 Basseyn"},{id:"favvora",name:"⛲ Favvora"},{id:"bog",name:"🌳 Bog'"},{id:"bolalar",name:"🛝 Bolalar maydonchasi"},{id:"shiypon",name:"⛺ Shiypon"},{id:"mashina",name:"🚗 Mashina"},{id:"gulzor",name:"🌷 Gulzor"},{id:"mangal",name:"🔥 Mangal"}];
@@ -393,52 +393,92 @@ function textSprite(text, {bg="rgba(15,20,36,.84)", fg="#eef3f7", size=44, scale
 }
 
 /* ---- ground, streets, lamps, square ---- */
-// Roundabout ad cubes ("REKLAMA JOYI" until the owner books one); the owner's ads replace single cubes.
-const ROUNDABOUTS = [];
-for (let s = -ROWS; s <= ROWS; s++) for (const x of MAJOR_X) if (!(x === 0 && s === 0)) ROUNDABOUTS.push({x, z: streetZ(s)});
-let adCubes = null;
-(function base(){
+// Streets are laid only where the city has grown: the lots built so far plus a margin of empty
+// lots. Beyond that is open land with groves, and the network extends as people build.
+let ROUNDABOUTS = [];          // ad pillars inside the built-up area
+let adCubes = null, devPlots = 0;
+const roadsRoot = new THREE.Group(); scene.add(roadsRoot);
+(function staticBase(){
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(LAYOUT.WALL_X*2 + 1200, LAYOUT.WALL_Z*2 + 1200), lambert("#2c3b33"));
   ground.rotation.x = -Math.PI/2; scene.add(ground);
-  const road = lambert("#2b2f3d"), walk = lambert("#7a766e"), grass = lambert("#3f7a4f"), white = basic("#e8e8e8"), yellow = basic("#d9c47a");
-  const mx = new THREE.Matrix4(), flatQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI/2, 0, 0)), flatQz = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI/2, 0, Math.PI/2));
+  const sq = new THREE.Mesh(new THREE.CylinderGeometry(16, 16, 0.14, 8), lambert("#2fb3b0")); sq.position.y = 0.07; scene.add(sq);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(16, 0.6, 6, 8), lambert("#f2b544")); ring.rotation.x = Math.PI/2; ring.position.y = 0.2; scene.add(ring);
+  const f1 = new THREE.Mesh(new THREE.CylinderGeometry(5, 5.8, 1.2, 20), lambert("#d9cdb3")); f1.position.y = 0.6; scene.add(f1);
+  const water = new THREE.Mesh(new THREE.CylinderGeometry(4.4, 4.4, 0.1, 20), basic("#5fd6e8")); water.position.y = 1.25; scene.add(water);
+  const col = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.9, 14, 12), lambert("#e8dcc0")); col.position.y = 7; scene.add(col);
+  const top = new THREE.Mesh(new THREE.SphereGeometry(1.6, 16, 10), lambert("#2fb3b0")); top.position.y = 14.6; scene.add(top);
+  const av = textSprite("Mustaqillik maydoni", {bg:"rgba(242,181,68,.95)", fg:"#2a1a00", size:34, scale:0.045}); av.position.set(0, 19, 0); scene.add(av);
+})();
+const ROAD_MAT = {
+  road: lambert("#2b2f3d"), walk: lambert("#7a766e"), grass: lambert("#3f7a4f"), white: basic("#e8e8e8"), yellow: basic("#d9c47a"),
+};
+const ROAD_GEO = {
+  pole: new THREE.CylinderGeometry(0.1, 0.13, 5.2, 5), bulb: new THREE.SphereGeometry(0.38, 6, 5),
+  rdisc: new THREE.CylinderGeometry(1, 1, 0.04, 28), island: new THREE.CylinderGeometry(5, 5, 0.2, 24), rim: new THREE.TorusGeometry(5, 0.3, 6, 24),
+  pillar: new THREE.CylinderGeometry(0.6, 0.8, 10, 10), tpole: new THREE.CylinderGeometry(0.1, 0.12, 4.8, 5), tbox: new THREE.BoxGeometry(0.6, 1.8, 0.6),
+  light: new THREE.SphereGeometry(0.22, 6, 5), trunk: new THREE.CylinderGeometry(0.25, 0.35, 3, 6), crown: new THREE.IcosahedronGeometry(2, 0), cube: new THREE.BoxGeometry(9, 5.6, 9),
+};
+let defaultAdTex = null;
+function defaultAdTexture(){
+  if (defaultAdTex) return defaultAdTex;
+  const c = document.createElement("canvas"); c.width = 512; c.height = 320; const ctx = c.getContext("2d");
+  const ad = CFG.defaultAd || {text: "CHORRAHA", sub: "Ilovani yuklab oling"};
+  const g0 = ctx.createLinearGradient(0, 0, 512, 320); g0.addColorStop(0, "#141b33"); g0.addColorStop(1, "#1f2d55");
+  ctx.fillStyle = g0; ctx.fillRect(0, 0, 512, 320); ctx.fillStyle = "#2fb3b0"; ctx.fillRect(0, 0, 512, 14); ctx.fillRect(0, 306, 512, 14);
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  let fs = 92; ctx.font = `400 ${fs}px "Dela Gothic One", Impact, sans-serif`; while (ctx.measureText(ad.text).width > 470 && fs > 30) { fs -= 4; ctx.font = `400 ${fs}px "Dela Gothic One", Impact, sans-serif`; }
+  ctx.fillStyle = "#2fb3b0"; ctx.fillText(ad.text, 256, 140);
+  let fsub = 38; ctx.font = `700 ${fsub}px Manrope, sans-serif`; while (ctx.measureText(ad.sub || "").width > 470 && fsub > 18) { fsub -= 2; ctx.font = `700 ${fsub}px Manrope, sans-serif`; }
+  ctx.fillStyle = "#eef3f7"; ctx.fillText(ad.sub || "", 256, 236);
+  return (defaultAdTex = new THREE.CanvasTexture(c));
+}
+function buildRoads(nPlots){
+  devPlots = nPlots;
+  for (const o of [...roadsRoot.children]) { roadsRoot.remove(o); if (o.isSprite) o.material.dispose(); else if (o.isInstancedMesh) o.dispose && o.dispose(); }
+  // how far each street reaches
+  const reach = new Map();
+  for (let i = 0; i < Math.min(nPlots, PLOTS.length); i++) { const p = PLOTS[i]; reach.set(p.s, Math.max(reach.get(p.s) || 0, Math.abs(p.x))); }
+  const segEnd = s => reach.has(s) ? reach.get(s) + 20 : -1;
+  const mx = new THREE.Matrix4(), flatQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI/2, 0, 0)), flatQz = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI/2, 0, Math.PI/2)), noQ = new THREE.Quaternion();
   const V = (x, y, z) => new THREE.Vector3(x, y, z);
-  // collect instances, then build one InstancedMesh per kind
   const sets = new Map();
-  const add = (kind, pos, quat, scale) => { if (!sets.has(kind)) sets.set(kind, []); sets.get(kind).push([pos, quat, scale]); };
+  const add = (kind, pos, quat, scale) => { if (!sets.has(kind)) sets.set(kind, []); sets.get(kind).push([pos, quat, scale || V(1, 1, 1)]); };
   const flat = (kind, x, y, z, w, d, rotZ) => add(kind, V(x, y, z), rotZ ? flatQz : flatQ, V(w, d, 1));
-  const W2 = LIMIT_X + 10, Z2 = LIMIT_Z + 10;
+  const nearCross = (x, gap) => LAYOUT.CROSS_X.some(c => Math.abs(c - x) < gap);
   // east-west streets
   for (let s = -ROWS; s <= ROWS; s++) {
+    const E = segEnd(s); if (E < 0) continue;
     const z = streetZ(s), w = LAYOUT.streetWidth(s), blv = LAYOUT.isBoulevard(s);
-    flat("road", 0, 0.02, z, W2*2, w);
-    flat("walk", 0, 0.05, z + w/2 + 1.3, W2*2, 2.6); flat("walk", 0, 0.05, z - w/2 - 1.3, W2*2, 2.6);
-    if (blv) { flat("grass", 0, 0.06, z, W2*2, 2.6); for (let x = -W2 + 4; x < W2; x += 11) if (!LAYOUT.CROSS_X.some(c => Math.abs(c - x) < 12)) add("tree", V(x, 0, z), null, V(1, 1, 1)); }
-    else for (let x = -W2 + 2; x < W2; x += 7) if (!LAYOUT.CROSS_X.some(c => Math.abs(c - x) < 10)) flat("dash", x, 0.04, z, 3, 0.22);
-    for (const xs of [1,-1]) { const sign = textSprite(streetName(s), {bg: blv ? "rgba(242,181,68,.95)" : "rgba(29,95,168,.92)", fg: blv ? "#2a1a00" : "#eef3f7", size:34, scale:0.035}); sign.position.set(xs*(AVENUE/2 + 4), 5, z + w/2 + 2.5); scene.add(sign); }
-    // lamps on both sidewalks
-    for (let x = -W2 + 8; x < W2; x += 22) { add("pole", V(x, 2.6, z + w/2 + 2.2), null, V(1, 1, 1)); add("bulb", V(x, 5.2, z + w/2 + 2.2), null, V(1, 1, 1)); add("pole", V(x + 11, 2.6, z - w/2 - 2.2), null, V(1, 1, 1)); add("bulb", V(x + 11, 5.2, z - w/2 - 2.2), null, V(1, 1, 1)); }
+    flat("road", 0, 0.02, z, E*2, w);
+    flat("walk", 0, 0.05, z + w/2 + 1.3, E*2, 2.6); flat("walk", 0, 0.05, z - w/2 - 1.3, E*2, 2.6);
+    if (blv) { flat("grass", 0, 0.06, z, E*2, 2.6); for (let x = -E + 4; x < E; x += 11) if (!nearCross(x, 12)) add("tree", V(x, 0, z)); }
+    else for (let x = -E + 2; x < E; x += 7) if (!nearCross(x, 10)) flat("dash", x, 0.04, z, 3, 0.22);
+    for (const xs of [1,-1]) { const sign = textSprite(streetName(s), {bg: blv ? "rgba(242,181,68,.95)" : "rgba(29,95,168,.92)", fg: blv ? "#2a1a00" : "#eef3f7", size:34, scale:0.035}); sign.position.set(xs*(AVENUE/2 + 4), 5, z + w/2 + 2.5); roadsRoot.add(sign); }
+    for (let x = -E + 8; x < E; x += 26) { add("pole", V(x, 2.6, z + w/2 + 2.2)); add("bulb", V(x, 5.2, z + w/2 + 2.2)); add("pole", V(x + 13, 2.6, z - w/2 - 2.2)); add("bulb", V(x + 13, 5.2, z - w/2 - 2.2)); }
   }
-  // north-south avenues and cross streets
+  // north-south avenues, only between the streets that reach them
   for (const c of LAYOUT.CROSSES) {
-    flat("road", c.x, 0.025, 0, Z2*2, c.width, true);
-    flat("walk", c.x + c.width/2 + 1.3, 0.05, 0, Z2*2, 2.6, true); flat("walk", c.x - c.width/2 - 1.3, 0.05, 0, Z2*2, 2.6, true);
-    if (c.kind === "major") { flat("grass", c.x, 0.06, 0, Z2*2, 2.4, true); for (let z = -Z2 + 4; z < Z2; z += 12) if (Math.abs(z / LAYOUT.STREET_GAP - Math.round(z / LAYOUT.STREET_GAP)) * LAYOUT.STREET_GAP > 14) add("tree", V(c.x, 0, z), null, V(0.9, 0.9, 0.9)); }
-    else for (let z = -Z2 + 2; z < Z2; z += 7) if (Math.abs(z / LAYOUT.STREET_GAP - Math.round(z / LAYOUT.STREET_GAP)) * LAYOUT.STREET_GAP > 8) flat("dash", c.x, 0.045, z, 3, 0.22, true);
+    let z0 = Infinity, z1 = -Infinity;
+    for (let s = -ROWS; s <= ROWS; s++) if (segEnd(s) >= Math.abs(c.x)) { z0 = Math.min(z0, streetZ(s) - 22); z1 = Math.max(z1, streetZ(s) + 22); }
+    if (!isFinite(z0)) continue;
+    const L2 = z1 - z0, zc = (z0 + z1) / 2;
+    flat("road", c.x, 0.025, zc, L2, c.width, true);
+    flat("walk", c.x + c.width/2 + 1.3, 0.05, zc, L2, 2.6, true); flat("walk", c.x - c.width/2 - 1.3, 0.05, zc, L2, 2.6, true);
+    const offStreet = (z, gap) => Math.abs(z / STREET_GAP - Math.round(z / STREET_GAP)) * STREET_GAP > gap;
+    if (c.kind === "major") { flat("grass", c.x, 0.06, zc, L2, 2.4, true); for (let z = z0 + 4; z < z1; z += 12) if (offStreet(z, 14)) add("tree", V(c.x, 0, z), null, V(0.9, 0.9, 0.9)); }
+    else for (let z = z0 + 2; z < z1; z += 7) if (offStreet(z, 8)) flat("dash", c.x, 0.045, z, 3, 0.22, true);
   }
   // intersections
   for (let s = -ROWS; s <= ROWS; s++) {
+    const E = segEnd(s); if (E < 0) continue;
     const z = streetZ(s), w = LAYOUT.streetWidth(s);
     for (const c of LAYOUT.CROSSES) {
-      if (c.x === 0 && s === 0) continue;
+      if ((c.x === 0 && s === 0) || Math.abs(c.x) > E) continue;
       flat("road", c.x, 0.03, z, c.width + 5.2, w + 5.2);
       if (c.kind === "major") {
         const r = Math.max(c.width, w) / 2 + 3;
-        add("rdisc", V(c.x, 0.032, z), null, V(r, 1, r));
-        add("island", V(c.x, 0.1, z), null, V(1, 1, 1)); add("rim", V(c.x, 0.2, z), flatQ, V(1, 1, 1));
-        add("pillar", V(c.x, 5, z), null, V(1, 1, 1));
+        add("rdisc", V(c.x, 0.032, z), null, V(r, 1, r)); add("island", V(c.x, 0.1, z)); add("rim", V(c.x, 0.2, z), flatQ);
       } else {
-        // zebra crossings on all four arms + traffic lights on two corners
         for (let k = -2; k <= 2; k++) {
           flat("zebra", c.x + k * 1.4, 0.05, z + w/2 + 2, 0.8, 3.2); flat("zebra", c.x + k * 1.4, 0.05, z - w/2 - 2, 0.8, 3.2);
           flat("zebra", c.x + c.width/2 + 2, 0.05, z + k * 1.4, 3.2, 0.8); flat("zebra", c.x - c.width/2 - 2, 0.05, z + k * 1.4, 3.2, 0.8);
@@ -446,50 +486,48 @@ let adCubes = null;
         const red = ((s + Math.round(c.x)) & 1) === 0;
         for (const [dx, dz] of [[1, 1], [-1, -1]]) {
           const px = c.x + dx * (c.width/2 + 2.4), pz = z + dz * (w/2 + 2.4);
-          add("tpole", V(px, 2.4, pz), null, V(1, 1, 1)); add("tbox", V(px, 5, pz), null, V(1, 1, 1));
-          add(red ? "red" : "green", V(px, 5.4 - (red ? 0 : 0.7), pz + 0.36 * -dz), null, V(1, 1, 1));
+          add("tpole", V(px, 2.4, pz)); add("tbox", V(px, 5, pz)); add(red ? "red" : "green", V(px, 5.4 - (red ? 0 : 0.7), pz + 0.36 * -dz));
         }
       }
     }
   }
-  const GEOS = {
-    road: [GEO.plane, road], walk: [GEO.plane, walk], grass: [GEO.plane, grass], dash: [GEO.plane, yellow], zebra: [GEO.plane, white],
-    tree: [null, null], pole: [new THREE.CylinderGeometry(0.1, 0.13, 5.2, 5), lambert("#252a38")], bulb: [new THREE.SphereGeometry(0.38, 6, 5), basic(NIGHT ? "#ffe3a0" : "#e9edf2")],
-    rdisc: [new THREE.CylinderGeometry(1, 1, 0.04, 28), road], island: [new THREE.CylinderGeometry(5, 5, 0.2, 24), grass], rim: [new THREE.TorusGeometry(5, 0.3, 6, 24), lambert("#f2b544")],
-    pillar: [new THREE.CylinderGeometry(0.6, 0.8, 10, 10), lambert("#3b3f58")],
-    tpole: [new THREE.CylinderGeometry(0.1, 0.12, 4.8, 5), lambert("#20242f")], tbox: [new THREE.BoxGeometry(0.6, 1.8, 0.6), lambert("#151821")],
-    red: [new THREE.SphereGeometry(0.22, 6, 5), basic("#ff4d4d")], green: [new THREE.SphereGeometry(0.22, 6, 5), basic("#4ade80")],
+  // open land outside the built-up area: scattered groves
+  for (let i = 0; i < 700; i++) {
+    const x = (((i * 7919) % 1000) / 1000 * 2 - 1) * (LIMIT_X + 10), z = (((i * 104729) % 1000) / 1000 * 2 - 1) * (LIMIT_Z + 10);
+    const s = Math.round(z / STREET_GAP);
+    if (Math.abs(x) < segEnd(s) + 6 || Math.abs(x) < segEnd(s + (z > streetZ(s) ? 1 : -1)) + 6) continue;
+    for (let k = 0; k < 3; k++) add("tree", V(x + (k - 1) * 5, 0, z + ((k * 37) % 7) - 3), null, V(0.8 + k * 0.15, 0.8 + k * 0.15, 0.8 + k * 0.15));
+  }
+  const MAT = {road: ROAD_MAT.road, walk: ROAD_MAT.walk, grass: ROAD_MAT.grass, dash: ROAD_MAT.yellow, zebra: ROAD_MAT.white};
+  const KIND = {
+    pole: [ROAD_GEO.pole, lambert("#252a38")], bulb: [ROAD_GEO.bulb, basic(NIGHT ? "#ffe3a0" : "#e9edf2")],
+    rdisc: [ROAD_GEO.rdisc, ROAD_MAT.road], island: [ROAD_GEO.island, ROAD_MAT.grass], rim: [ROAD_GEO.rim, lambert("#f2b544")],
+    tpole: [ROAD_GEO.tpole, lambert("#20242f")], tbox: [ROAD_GEO.tbox, lambert("#151821")],
+    red: [ROAD_GEO.light, basic("#ff4d4d")], green: [ROAD_GEO.light, basic("#4ade80")],
   };
-  const trunkG = new THREE.CylinderGeometry(0.25, 0.35, 3, 6), crownG = new THREE.IcosahedronGeometry(2, 0);
   for (const [kind, list] of sets) {
     if (kind === "tree") {
-      const tr = new THREE.InstancedMesh(trunkG, lambert("#6b4f3a"), list.length), cr = new THREE.InstancedMesh(crownG, lambert("#3f8f52"), list.length);
-      list.forEach(([p, , sc], i) => { mx.compose(V(p.x, 1.5 * sc.y, p.z), new THREE.Quaternion(), sc); tr.setMatrixAt(i, mx); mx.compose(V(p.x, 4 * sc.y, p.z), new THREE.Quaternion(), sc); cr.setMatrixAt(i, mx); });
-      scene.add(tr, cr); continue;
+      const tr = new THREE.InstancedMesh(ROAD_GEO.trunk, lambert("#6b4f3a"), list.length), cr = new THREE.InstancedMesh(ROAD_GEO.crown, lambert("#3f8f52"), list.length);
+      list.forEach(([p, , sc], i) => { mx.compose(V(p.x, 1.5 * sc.y, p.z), noQ, sc); tr.setMatrixAt(i, mx); mx.compose(V(p.x, 4 * sc.y, p.z), noQ, sc); cr.setMatrixAt(i, mx); });
+      roadsRoot.add(tr, cr); continue;
     }
-    const [g, m] = GEOS[kind];
+    const [g, m] = MAT[kind] ? [GEO.plane, MAT[kind]] : KIND[kind];
     const im = new THREE.InstancedMesh(g, m, list.length);
-    list.forEach(([p, q, sc], i) => { mx.compose(p, q || new THREE.Quaternion(), sc); im.setMatrixAt(i, mx); });
-    scene.add(im);
+    list.forEach(([p, q, sc], i) => { mx.compose(p, q || noQ, sc); im.setMatrixAt(i, mx); });
+    roadsRoot.add(im);
   }
-  // ad cubes on the roundabout pillars
-  const c = document.createElement("canvas"); c.width = 512; c.height = 320; const ctx = c.getContext("2d");
-  ctx.fillStyle = "#141b33"; ctx.fillRect(0, 0, 512, 320); ctx.fillStyle = "#f2b544"; ctx.fillRect(0, 0, 512, 14); ctx.fillRect(0, 306, 512, 14);
-  ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.font = `400 64px "Dela Gothic One", Impact, sans-serif`; ctx.fillStyle = "#f2b544"; ctx.fillText("REKLAMA", 256, 120); ctx.fillText("JOYI", 256, 196);
-  ctx.font = "700 32px Manrope, sans-serif"; ctx.fillStyle = "#eef3f7"; ctx.fillText(CFG.ownerContact || "@zafarx", 256, 268);
-  adCubes = new THREE.InstancedMesh(new THREE.BoxGeometry(9, 5.6, 9), new THREE.MeshBasicMaterial({map: new THREE.CanvasTexture(c)}), ROUNDABOUTS.length);
-  ROUNDABOUTS.forEach((r, i) => { mx.makeTranslation(r.x, 12.8, r.z); adCubes.setMatrixAt(i, mx); });
-  adCubes.userData.roundabout = true;
-  scene.add(adCubes);
-  // central square (scaled up)
-  const sq = new THREE.Mesh(new THREE.CylinderGeometry(16, 16, 0.14, 8), lambert("#2fb3b0")); sq.position.y = 0.07; scene.add(sq);
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(16, 0.6, 6, 8), lambert("#f2b544")); ring.rotation.x = Math.PI/2; ring.position.y = 0.2; scene.add(ring);
-  const f1 = new THREE.Mesh(new THREE.CylinderGeometry(5, 5.8, 1.2, 20), lambert("#d9cdb3")); f1.position.y = 0.6; scene.add(f1);
-  const f2 = new THREE.Mesh(new THREE.CylinderGeometry(4.4, 4.4, 0.1, 20), basic("#5fd6e8")); f2.position.y = 1.25; scene.add(f2);
-  const col = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.9, 14, 12), lambert("#e8dcc0")); col.position.y = 7; scene.add(col);
-  const top = new THREE.Mesh(new THREE.SphereGeometry(1.6, 16, 10), lambert("#2fb3b0")); top.position.y = 14.6; scene.add(top);
-  const av = textSprite("Mustaqillik maydoni", {bg:"rgba(242,181,68,.95)", fg:"#2a1a00", size:34, scale:0.045}); av.position.set(0, 19, 0); scene.add(av);
-})();
+  // ad pillars with cubes: the owner's project until he puts something else there
+  ROUNDABOUTS = LAYOUT.AD_SPOTS.filter(p => segEnd(p.s) >= Math.abs(p.x));
+  const pillars = new THREE.InstancedMesh(ROAD_GEO.pillar, lambert("#3b3f58"), Math.max(1, ROUNDABOUTS.length));
+  ROUNDABOUTS.forEach((r, i) => { mx.makeTranslation(r.x, 5, r.z); pillars.setMatrixAt(i, mx); });
+  pillars.count = ROUNDABOUTS.length;
+  adCubes = new THREE.InstancedMesh(ROAD_GEO.cube, new THREE.MeshBasicMaterial({map: defaultAdTexture()}), Math.max(1, ROUNDABOUTS.length));
+  adCubes.count = ROUNDABOUTS.length; adCubes.userData.defaultAd = true;
+  roadsRoot.add(pillars, adCubes);
+  renderBillboards(billboards);       // places the cubes, hiding those replaced by the owner's own ads
+}
+// how many lots to lay streets for: everything built + room to grow
+const wantedPlots = () => Math.min(PLOTS.length, Math.max(1600, Math.ceil((buildings.reduce((m, b) => Math.max(m, b.plot ?? 0, b.yard ? b.yard.plot : 0), 0) + 900) / 400) * 400));
 
 /* ---- detailed buildings ---- */
 const FH = 1.6;
@@ -922,7 +960,7 @@ function renderBillboards(list){
   billboards = list || [];
   for (const g of [...bbRoot.children]) { bbRoot.remove(g); disposeGroup(g); }
   const mx = new THREE.Matrix4(), taken = new Set(billboards.map(bb => bb.x + ":" + bb.z));
-  if (adCubes) { ROUNDABOUTS.forEach((r, i) => { if (taken.has(r.x + ":" + r.z)) adCubes.setMatrixAt(i, ZERO); else { mx.makeTranslation(r.x, 12.8, r.z); adCubes.setMatrixAt(i, mx); } }); adCubes.instanceMatrix.needsUpdate = true; }
+  if (adCubes && ROUNDABOUTS.length) { ROUNDABOUTS.forEach((r, i) => { if (taken.has(r.x + ":" + r.z)) adCubes.setMatrixAt(i, ZERO); else { mx.makeTranslation(r.x, 12.8, r.z); adCubes.setMatrixAt(i, mx); } }); adCubes.instanceMatrix.needsUpdate = true; }
   for (const bb of billboards) {
     const g = new THREE.Group(); g.position.set(bb.x, 0, bb.z);
     const tex = billboardTexture(bb);
@@ -1009,6 +1047,7 @@ function setBuildings(list){
   byNick.clear(); for (const b of buildings) if (!byNick.has(b.nick)) byNick.set(b.nick, b);
   if (me) mine = buildings.filter(b => mine.some(m => m.id === b.id) || (b.ownerUid != null && b.ownerUid === me.uid));
   $("cnt").textContent = buildings.length.toLocaleString("ru-RU").replace(/,/g, " ");
+  if (wantedPlots() !== devPlots) buildRoads(wantedPlots());
   refreshDetail(true);
   if (!$("buildSheet").hidden) updatePreview(false);
 }
@@ -1107,9 +1146,10 @@ canvas.addEventListener("pointerdown", e => downAt = {x:e.clientX, y:e.clientY})
 canvas.addEventListener("pointerup", e => {
   if (!downAt || Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 6) return;
   ptr.x = e.clientX/innerWidth*2 - 1; ptr.y = -(e.clientY/innerHeight)*2 + 1; ray.setFromCamera(ptr, camera);
-  const hits = ray.intersectObjects([detailRoot, massBody, bbRoot, ...screenMeshes.values(), ...balloons.map(b => b.g)], true);
+  const hits = ray.intersectObjects([detailRoot, massBody, bbRoot, adCubes, ...screenMeshes.values(), ...balloons.map(b => b.g)].filter(Boolean), true);
   for (const h of hits) {
     if (h.object.userData.balloon != null) return showBalloon(h.object.userData.balloon);
+    if (h.object === adCubes) return showDefaultAd(h.instanceId);
     if (h.object.userData.screen) return showScreen(h.object.userData.screen);
     if (h.object.userData.bb) return showBillboard(h.object.userData.bb);
     if (h.object.userData.bid) return showCard(h.object.userData.bid);
@@ -1141,6 +1181,15 @@ function punishDialog(b, action){
     const c = el("button", null, "Bekor qilish"); c.type = "button"; c.onclick = closeModal;
     grid.append(go, c); box.append(grid);
   });
+}
+function showDefaultAd(i){
+  const spot = ROUNDABOUTS[i], ad = CFG.defaultAd || {}; if (!spot) return;
+  $("cardMod").hidden = true; $("cardAd").hidden = true; $("cardClearAd").hidden = true;
+  $("cardTitle").textContent = ad.text; $("cardMeta").textContent = "📢 " + streetName(spot.s) + " chorrahasi";
+  $("cardInfo").hidden = !ad.sub; $("cardInfo").textContent = ad.sub || "";
+  $("cardDot").style.background = "#2fb3b0"; $("cardDot").textContent = "📢";
+  $("cardLink").hidden = !ad.link; if (ad.link) { $("cardLink").href = ad.link; $("cardLink").textContent = "Ochish"; }
+  $("card").hidden = false; flyTo({x: spot.x, z: spot.z, side: -1}, 40);
 }
 function showBillboard(id){
   $("cardMod").hidden = true;
@@ -1833,6 +1882,7 @@ function openBillboardManager(){
   } catch (e) { API = null; toast("Server bilan aloqa yo'q. Shahar faqat ko'rish rejimida.", 0); }
   $("cap").textContent = (CFG.plotCount || PLOTS.length).toLocaleString("ru-RU").replace(/,/g, " ");
   $("igLink").textContent = "@" + CFG.ownerIg; $("igLink").href = "https://instagram.com/" + CFG.ownerIg;
+  if (!devPlots) buildRoads(wantedPlots());
   if (!Object.keys(screens).length) renderScreens({});
   if (!balloonState.length) renderBalloons([]);
   renderControls(); renderVoice();
