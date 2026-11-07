@@ -89,7 +89,7 @@ const routes = {
   "POST /api/admin/ban": (req, uid, body) => { city.setBan(uid, body.uid, body.on !== false, body.reason); return { ok: true }; },
   "POST /api/owner/screen": async (req, uid, body) => ({ screen: await city.setScreen(uid, body) }),
   "POST /api/balloon/book": async (req, uid, body) => {
-    const k = city.bookBalloon(uid, body);
+    const k = await city.bookBalloon(uid, body);
     if (k.status === "paid") return { status: "booked", booking: k };
     const link = await bot.createBalloonInvoice(k);
     return { status: "invoice", stars: k.stars, link, booking: { id: k.id, balloon: k.balloon, start: k.start, end: k.end } };

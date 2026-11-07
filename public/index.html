@@ -743,6 +743,28 @@ const randomSpot = () => ({x: (Math.random() * 2 - 1) * SKY_X, z: (Math.random()
 })();
 function balloonTexture(ad, i){
   const c = document.createElement("canvas"); c.width = 768; c.height = 300; const ctx = c.getContext("2d");
+  const tex = new THREE.CanvasTexture(c);
+  if (ad && ad.img) {
+    // brand picture on the left, text on the right
+    ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, 768, 300);
+    ctx.fillStyle = ad.color; ctx.fillRect(0, 0, 768, 16); ctx.fillRect(0, 284, 768, 16);
+    const hasText = !!(ad.text || ad.sub);
+    loadImage(ad.img).then(im => {
+      if (!im) return;
+      const box = hasText ? {x: 24, y: 28, w: 244, h: 244} : {x: 24, y: 24, w: 720, h: 252};
+      const r = Math.min(box.w / im.width, box.h / im.height), w = im.width * r, h = im.height * r;
+      ctx.drawImage(im, box.x + (box.w - w) / 2, box.y + (box.h - h) / 2, w, h);
+      tex.needsUpdate = true;
+    });
+    if (hasText) {
+      ctx.textAlign = "left"; ctx.textBaseline = "middle";
+      let fs = 80; ctx.font = `400 ${fs}px "Dela Gothic One", Impact, sans-serif`;
+      while (ctx.measureText(ad.text || "").width > 450 && fs > 28) { fs -= 4; ctx.font = `400 ${fs}px "Dela Gothic One", Impact, sans-serif`; }
+      ctx.fillStyle = ad.color; ctx.fillText(ad.text || "", 292, ad.sub ? 125 : 150);
+      if (ad.sub) { let f2 = 40; ctx.font = `700 ${f2}px Manrope, sans-serif`; while (ctx.measureText(ad.sub).width > 450 && f2 > 18) { f2 -= 2; ctx.font = `700 ${f2}px Manrope, sans-serif`; } ctx.fillStyle = "#141b33"; ctx.fillText(ad.sub, 292, 210); }
+    }
+    return tex;
+  }
   ctx.fillStyle = ad ? "#ffffff" : "#141b33"; ctx.fillRect(0, 0, 768, 300);
   ctx.fillStyle = ad ? ad.color : "#f2b544"; ctx.fillRect(0, 0, 768, 16); ctx.fillRect(0, 284, 768, 16);
   ctx.textAlign = "center"; ctx.textBaseline = "middle";
@@ -751,7 +773,8 @@ function balloonTexture(ad, i){
   while (ctx.measureText(main).width > 700 && fs > 36) { fs -= 6; ctx.font = `400 ${fs}px "Dela Gothic One", Impact, sans-serif`; }
   ctx.fillStyle = ad ? ad.color : "#f2b544"; ctx.fillText(main, 384, sub ? 120 : 150);
   if (sub) { let f2 = 46; ctx.font = `700 ${f2}px Manrope, sans-serif`; while (ctx.measureText(sub).width > 700 && f2 > 22) { f2 -= 3; ctx.font = `700 ${f2}px Manrope, sans-serif`; } ctx.fillStyle = ad ? "#141b33" : "#eef3f7"; ctx.fillText(sub, 384, 222); }
-  return new THREE.CanvasTexture(c);
+  tex.needsUpdate = true;
+  return tex;
 }
 const priceFor = h => ((CFG.balloonPrices || []).find(p => p.hours === h) || {stars: "?"}).stars;
 // view: [{ad, paid, until, freeAt, queue}] from the server (older servers sent plain ads)
@@ -759,7 +782,7 @@ function renderBalloons(view){
   balloonState = (Array.isArray(view) ? view : []).map(v => (v && "freeAt" in v) ? v : {ad: v || null, paid: false, until: null, freeAt: Date.now(), queue: 0});
   balloonAds = balloonState.map(v => v.ad);
   balloons.forEach((b, i) => {
-    const ad = balloonAds[i] || null, key = ad ? (ad.updatedAt || "") + ad.text + (ad.sub || "") + ad.color : "empty";
+    const ad = balloonAds[i] || null, key = ad ? (ad.updatedAt || "") + ad.text + (ad.sub || "") + ad.color + (ad.img || "") : "empty";
     if (b.key === key) return; b.key = key;
     const col = ad ? ad.color : ["#e84393","#2fb3b0","#f2b544","#ff7a6b","#7d5ba6","#1d5fa8"][i % 6];
     b.env.material.color.set(col); b.neck.material.color.set(col);
@@ -813,6 +836,17 @@ function openBalloonBooking(pre){
     box.append(chips);
     const mk = (ph, max) => { const w = el("div", "inp plain"), i = el("input"); i.placeholder = ph; i.maxLength = max; w.append(i); box.append(w); return i; };
     const text = mk("Katta yozuv: Aziz Kiyimlari", 30), sub = mk("Kichik yozuv: Chegirma 30%", 50), link = mk("Havola: instagram.com/... yoki t.me/...", 200);
+    let image = null;
+    const pic = el("label", "toggle"), file = el("input"), thumb = el("img");
+    file.type = "file"; file.accept = "image/*"; file.hidden = true;
+    thumb.alt = ""; thumb.style.cssText = "width:48px;height:48px;object-fit:contain;border-radius:8px;background:#fff;display:none;flex:none";
+    const picLbl = el("span", null, "🖼 Brend rasmi yoki logotip yuklash"); picLbl.append(el("small", null, "Shar bayrog'ida yozuv yonida chiqadi. Faqat rasm bo'lsa ham bo'ladi."));
+    pic.append(thumb, picLbl, file); box.append(pic);
+    file.onchange = async () => {
+      const f = file.files[0]; if (!f) return;
+      try { image = await resizeImage(f, 600, 600); thumb.src = image; thumb.style.display = "block"; picLbl.firstChild.textContent = "🖼 Rasm tanlandi · almashtirish uchun bosing"; }
+      catch (e) { toast(errText(e)); }
+    };
     const sw = el("div", "swatches");
     for (const c of ["#e84393","#2fb3b0","#f2b544","#ff7a6b","#7d5ba6","#1d5fa8","#c0392b"]) { const b = el("button", "sw"); b.type = "button"; b.style.background = c; b.setAttribute("aria-pressed", c === color); b.onclick = () => { color = c; sw.querySelectorAll(".sw").forEach(x => x.setAttribute("aria-pressed", x === b)); }; sw.append(b); }
     box.append(sw);
@@ -834,10 +868,10 @@ function openBalloonBooking(pre){
     }
     go.onclick = async () => {
       if (!API) return;
-      if (!text.value.trim()) return toast("Reklama yozuvini kiriting");
+      if (!text.value.trim() && !image) return toast("Reklama yozuvini kiriting yoki rasm yuklang");
       go.disabled = true;
       try {
-        const r = await API.bookBalloon({balloon: sel, hours, ad: {text: text.value, sub: sub.value, link: link.value, color}});
+        const r = await API.bookBalloon({balloon: sel, hours, ad: {text: text.value, sub: sub.value, link: link.value, color, image}});
         closeModal(); haptic("success");
         toast(r.paid ? "To'lov qabul qilindi! Reklamangiz belgilangan vaqtda uchadi." : "Reklama joylandi.", 5000);
       } catch (e) { go.disabled = false; toast(errText(e)); }
@@ -1782,10 +1816,14 @@ function openScreenManager(){
     const c = el("button", null, "Yopish"); c.type = "button"; c.onclick = closeModal; box.append(c);
   });
 }
-function resizeImage(file){
+function resizeImage(file, maxW = 1280, maxH = 640){
   return new Promise((res, rej) => {
     const im = new Image(); const url = URL.createObjectURL(file);
-    im.onload = () => { const r = Math.min(1, 1280 / im.width, 640 / im.height); const c = document.createElement("canvas"); c.width = Math.round(im.width * r); c.height = Math.round(im.height * r); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(url); res(c.toDataURL("image/jpeg", 0.82)); };
+    im.onload = () => {
+      const r = Math.min(1, maxW / im.width, maxH / im.height); const c = document.createElement("canvas"); c.width = Math.round(im.width * r); c.height = Math.round(im.height * r);
+      const ctx = c.getContext("2d"); ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, c.width, c.height);   // transparent logos stay white, not black
+      ctx.drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(url); res(c.toDataURL("image/jpeg", 0.85));
+    };
     im.onerror = () => rej({code: "bad_image"}); im.src = url;
   });
 }
