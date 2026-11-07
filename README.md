@@ -103,3 +103,9 @@ Mini App to'lovlarida `chargeId` saqlanadi, kerak bo'lsa Stars `refundStarPaymen
 - Har bir do'st uchun mukofot admin panelda: **⚙️ Admin panel → 👥 Referal narxi** (standart 2 ⭐).
 - Referal Stars qavat, hovli, yangi bino va havo shari uchun avtomatik ishlatiladi yoki 50 ⭐ dan Telegram'ga yechib olinadi.
 
+## Ma'lumotlar qayerda saqlanadi
+- `UPSTASH_REDIS_REST_URL` va `UPSTASH_REDIS_REST_TOKEN` berilgan bo'lsa: Upstash Redis.
+- Aks holda, `BOT_TOKEN` va `OWNER_ID` bo'lsa: **Telegram zaxira**. Butun baza bot bilan egasining chatidagi pin qilingan bitta faylda saqlanadi va har ~20 soniyada yangilanadi. Bu xabarni o'chirmang va pindan olmang.
+- Ikkalasi ham bo'lmasa: `data/db.json` (Render bepul tarifida qayta ishga tushganda o'chadi).
+- Hozirgi rejimni `/health` sahifasi ko'rsatadi.
+
