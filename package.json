@@ -1,0 +1,9 @@
+{
+  "name": "ai-olam",
+  "version": "1.0.0",
+  "private": true,
+  "description": "AI Olam — Telegram bot + Mini App: 3D obunachilar shahri",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" }
+}
