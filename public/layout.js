@@ -41,17 +41,18 @@
   }
   const isCrossing = (x, z) => CROSS_X.some(cx => Math.abs(cx - x) < 0.01) && Math.abs(z / STREET_GAP - Math.round(z / STREET_GAP)) < 0.001 && Math.abs(z) <= ROWS * STREET_GAP;
 
-  // City wall with ad screens all around, and watchtowers on the corners and between the screens.
-  const WALL_X = LIMIT_X + 14, WALL_Z = LIMIT_Z + 14, SCREEN_W = 34, SCREEN_H = 15;
+  // City wall covered edge to edge by giant ad screens, watchtowers on the corners and in the middle of each side.
+  const WALL_X = LIMIT_X + 14, WALL_Z = LIMIT_Z + 14, WALL_H = 74, SCREEN_Y = 39, SCREEN_H = 66, GAP = 1.2;
   const SCREENS = [], TOWERS = [];
-  const along = (n, half) => Array.from({ length: n }, (_, i) => -half + (i + 0.5) * (2 * half / n));
-  along(10, WALL_X).forEach((x, i) => { SCREENS.push({ id: "N" + (i + 1), x, z: -WALL_Z, rot: 0, side: "Shimoliy devor" }); SCREENS.push({ id: "S" + (i + 1), x, z: WALL_Z, rot: Math.PI, side: "Janubiy devor" }); });
-  along(14, WALL_Z).forEach((z, i) => { SCREENS.push({ id: "W" + (i + 1), x: -WALL_X, z, rot: Math.PI / 2, side: "G'arbiy devor" }); SCREENS.push({ id: "E" + (i + 1), x: WALL_X, z, rot: -Math.PI / 2, side: "Sharqiy devor" }); });
+  function side(n, half, make) { const w = (2 * half) / n; for (let i = 0; i < n; i++) make(i, -half + (i + 0.5) * w, w - GAP); }
+  side(10, WALL_X, (i, x, w) => { SCREENS.push({ id: "N" + (i + 1), x, z: -WALL_Z, rot: 0, w, h: SCREEN_H, y: SCREEN_Y, side: "Shimoliy devor" }); SCREENS.push({ id: "S" + (i + 1), x, z: WALL_Z, rot: Math.PI, w, h: SCREEN_H, y: SCREEN_Y, side: "Janubiy devor" }); });
+  side(12, WALL_Z, (i, z, w) => { SCREENS.push({ id: "W" + (i + 1), x: -WALL_X, z, rot: Math.PI / 2, w, h: SCREEN_H, y: SCREEN_Y, side: "G'arbiy devor" }); SCREENS.push({ id: "E" + (i + 1), x: WALL_X, z, rot: -Math.PI / 2, w, h: SCREEN_H, y: SCREEN_Y, side: "Sharqiy devor" }); });
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) TOWERS.push({ x: sx * WALL_X, z: sz * WALL_Z });
   for (const sx of [-1, 1]) TOWERS.push({ x: sx * WALL_X, z: 0 });
   for (const sz of [-1, 1]) TOWERS.push({ x: 0, z: sz * WALL_Z });
+  const BALLOONS = 24;
 
-  const L = { WALL_X, WALL_Z, SCREEN_W, SCREEN_H, SCREENS, TOWERS, STREET_GAP, LOT, AVENUE, ROWS, LOTS, CROSS, NAMES, LIMIT_X, LIMIT_Z, PLOTS, CROSS_X, streetZ, streetName, lotX, neighbors, nearestCrossing, isCrossing,
+  const L = { WALL_X, WALL_Z, WALL_H, SCREEN_H, SCREENS, BALLOONS, TOWERS, STREET_GAP, LOT, AVENUE, ROWS, LOTS, CROSS, NAMES, LIMIT_X, LIMIT_Z, PLOTS, CROSS_X, streetZ, streetName, lotX, neighbors, nearestCrossing, isCrossing,
     plotAt: i => PLOTS[i], address: p => `${streetName(p.s)}, ${p.num}-uy` };
   if (typeof module !== "undefined" && module.exports) module.exports = L; else root.CityLayout = L;
 })(typeof self !== "undefined" ? self : this);

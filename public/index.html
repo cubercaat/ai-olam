@@ -210,7 +210,7 @@ button{cursor:pointer}
     <div class="grab"></div>
     <div class="sheet-head"><h2 id="buildTitle">Shaharda joy oling</h2><button class="x" data-close aria-label="Yopish">×</button></div>
 
-    <div class="owner" id="ownerBar" hidden><span>👑 Siz shahar egasisiz: hammasi bepul</span><span style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button type="button" id="openScreens">🖥 Devor ekranlari</button><button type="button" id="openBillboards">📢 Chorraha</button></span></div>
+    <div class="owner" id="ownerBar" hidden><span>👑 Siz shahar egasisiz: hammasi bepul</span><span style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button type="button" id="openScreens">🖥 Devor ekranlari</button><button type="button" id="openBalloons">🎈 Havo sharlari</button><button type="button" id="openBillboards">📢 Chorraha</button></span></div>
 
     <div class="field" id="mineField" hidden>
       <span class="lbl">Binolarim</span>
@@ -354,7 +354,7 @@ const camera = new THREE.PerspectiveCamera(50, 1, 0.5, 1600);
 camera.position.set(40, 38, 52);
 const controls = new THREE.OrbitControls(camera, canvas);
 controls.enableDamping = true; controls.maxPolarAngle = Math.PI * 0.47;
-controls.minDistance = 8; controls.maxDistance = 700; controls.screenSpacePanning = false;
+controls.minDistance = 8; controls.maxDistance = 900; controls.screenSpacePanning = false;
 scene.add(new THREE.HemisphereLight(NIGHT ? "#7f9fe0" : "#b9d4ff", "#3a2a3a", NIGHT ? 0.55 : 0.85));
 const sun = new THREE.DirectionalLight(NIGHT ? "#8fa8ff" : "#ffd2a1", NIGHT ? 0.35 : 0.9);
 sun.position.set(-40, 60, 20); scene.add(sun);
@@ -589,68 +589,130 @@ let screens = {};
 const screenMeshes = new Map();     // slot -> mesh
 const towerLights = [];
 (function wall(){
-  const W = LAYOUT.WALL_X, Z = LAYOUT.WALL_Z, H = 22, T = 3;
-  const stone = lambert("#3b3f58"), cap = lambert("#2fb3b0");
+  const W = LAYOUT.WALL_X, Z = LAYOUT.WALL_Z, H = LAYOUT.WALL_H, T = 4;
+  const stone = lambert("#2a2f45"), cap = lambert("#2fb3b0");
   box(scene, W*2 + T, H, T, stone, 0, H/2, -Z - T/2 - 0.6); box(scene, W*2 + T, H, T, stone, 0, H/2, Z + T/2 + 0.6);
   box(scene, T, H, Z*2 + T, stone, -W - T/2 - 0.6, H/2, 0); box(scene, T, H, Z*2 + T, stone, W + T/2 + 0.6, H/2, 0);
-  box(scene, W*2 + T, 0.8, T + 0.6, cap, 0, H + 0.4, -Z - T/2 - 0.6); box(scene, W*2 + T, 0.8, T + 0.6, cap, 0, H + 0.4, Z + T/2 + 0.6);
-  box(scene, T + 0.6, 0.8, Z*2 + T, cap, -W - T/2 - 0.6, H + 0.4, 0); box(scene, T + 0.6, 0.8, Z*2 + T, cap, W + T/2 + 0.6, H + 0.4, 0);
+  box(scene, W*2 + T, 1.4, T + 1, cap, 0, H + 0.7, -Z - T/2 - 0.6); box(scene, W*2 + T, 1.4, T + 1, cap, 0, H + 0.7, Z + T/2 + 0.6);
+  box(scene, T + 1, 1.4, Z*2 + T, cap, -W - T/2 - 0.6, H + 0.7, 0); box(scene, T + 1, 1.4, Z*2 + T, cap, W + T/2 + 0.6, H + 0.7, 0);
   for (const sc of LAYOUT.SCREENS) {
     const g = new THREE.Group(); g.position.set(sc.x, 0, sc.z); g.rotation.y = sc.rot; scene.add(g);
-    box(g, LAYOUT.SCREEN_W + 1.4, LAYOUT.SCREEN_H + 1.4, 0.6, lambert("#11141f"), 0, 11, 0.4);
     const m = new THREE.Mesh(GEO.plane, new THREE.MeshBasicMaterial({color: "#ffffff", fog: false}));
-    m.scale.set(LAYOUT.SCREEN_W, LAYOUT.SCREEN_H, 1); m.position.set(0, 11, 0.75); m.userData.screen = sc.id; g.add(m);
+    m.scale.set(sc.w, sc.h, 1); m.position.set(0, sc.y, 0.6); m.userData.screen = sc.id; g.add(m);
     screenMeshes.set(sc.id, m);
   }
   const guardSkin = lambert("#d9a77f"), uniform = lambert("#2d3a2a"), beamMat = new THREE.MeshBasicMaterial({color: "#fff3c0", transparent: true, opacity: NIGHT ? 0.16 : 0.07, depthWrite: false, side: THREE.DoubleSide, fog: false});
+  const TH = H + 18;
   for (const t of LAYOUT.TOWERS) {
     const g = new THREE.Group(); g.position.set(t.x, 0, t.z); scene.add(g);
-    const body = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 4.2, 34, 10), lambert("#4a4f68")); body.position.y = 17; g.add(body);
-    const deck = new THREE.Mesh(new THREE.CylinderGeometry(5.2, 5.2, 1, 12), lambert("#2a2f3f")); deck.position.y = 34.5; g.add(deck);
-    for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; box(g, 0.3, 4, 0.3, lambert("#2a2f3f"), Math.cos(a) * 4.6, 37, Math.sin(a) * 4.6); }
-    const roof = new THREE.Mesh(new THREE.ConeGeometry(6.2, 4, 12), lambert("#c0392b")); roof.position.y = 41; g.add(roof);
-    const flagP = new THREE.Mesh(GEO.cyl, lambert("#d0d4dc")); flagP.scale.set(0.15, 4, 0.15); flagP.position.y = 45; g.add(flagP);
-    // guard: walks around the deck and scans the city with a searchlight
-    const guard = new THREE.Group(); guard.position.y = 35;
-    const gb = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.55, 1.8, 8), uniform); gb.position.set(2.6, 0.9, 0); guard.add(gb);
-    const gh = new THREE.Mesh(new THREE.SphereGeometry(0.42, 10, 8), guardSkin); gh.position.set(2.6, 2.1, 0); guard.add(gh);
-    const hat = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.25, 10), uniform); hat.position.set(2.6, 2.5, 0); guard.add(hat);
-    const lamp = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.5, 0.8, 10), lambert("#1b1f33")); lamp.rotation.z = Math.PI/2; lamp.position.set(3.4, 1.6, 0); guard.add(lamp);
-    const beam = new THREE.Mesh(new THREE.ConeGeometry(14, 120, 20, 1, true), beamMat);
-    beam.rotation.z = Math.PI/2 + 0.28; beam.position.set(3.4 + 58, 1.6 - 17, 0); guard.add(beam);
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(5, 6.5, TH, 12), lambert("#4a4f68")); body.position.y = TH/2; g.add(body);
+    const deck = new THREE.Mesh(new THREE.CylinderGeometry(7.5, 7.5, 1.2, 14), lambert("#2a2f3f")); deck.position.y = TH + 0.6; g.add(deck);
+    for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; box(g, 0.4, 5, 0.4, lambert("#2a2f3f"), Math.cos(a) * 6.8, TH + 3.6, Math.sin(a) * 6.8); }
+    const roof = new THREE.Mesh(new THREE.ConeGeometry(8.6, 6, 14), lambert("#c0392b")); roof.position.y = TH + 9; g.add(roof);
+    const guard = new THREE.Group(); guard.position.y = TH + 1.2; guard.scale.setScalar(1.5);
+    const gb = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.55, 1.8, 8), uniform); gb.position.set(3.4, 0.9, 0); guard.add(gb);
+    const gh = new THREE.Mesh(new THREE.SphereGeometry(0.42, 10, 8), guardSkin); gh.position.set(3.4, 2.1, 0); guard.add(gh);
+    const hat = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.25, 10), uniform); hat.position.set(3.4, 2.5, 0); guard.add(hat);
+    const lamp = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.5, 0.8, 10), lambert("#1b1f33")); lamp.rotation.z = Math.PI/2; lamp.position.set(4.2, 1.6, 0); guard.add(lamp);
+    const beam = new THREE.Mesh(new THREE.ConeGeometry(16, 140, 20, 1, true), beamMat);
+    beam.rotation.z = Math.PI/2 + 0.32; beam.position.set(4.2 + 67, 1.6 - 22, 0); guard.add(beam);
     g.add(guard);
     towerLights.push({guard, speed: 0.12 + Math.random() * 0.1, phase: Math.random() * 6});
   }
 })();
+
+/* ---- hot-air balloons carrying ads ---- */
+let balloonAds = [];
+const balloons = [];
+(function makeBalloons(){
+  for (let i = 0; i < LAYOUT.BALLOONS; i++) {
+    const g = new THREE.Group();
+    const env = new THREE.Mesh(new THREE.SphereGeometry(7, 20, 14), lambert("#e84393")); env.scale.set(1, 1.2, 1); env.position.y = 10; g.add(env);
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(7.05, 7.05, 2.2, 20, 1, true), lambert("#ffffff")); band.position.y = 10; g.add(band);
+    const neck = new THREE.Mesh(new THREE.ConeGeometry(3.2, 4, 14, 1, true), lambert("#e84393")); neck.rotation.x = Math.PI; neck.position.y = 2.6; g.add(neck);
+    for (const [x, z] of [[-1,-1],[1,-1],[-1,1],[1,1]]) box(g, 0.08, 4, 0.08, lambert("#6b4f3a"), x*1.1, -1, z*1.1);
+    box(g, 2.4, 1.6, 2.4, lambert("#8a5a3b"), 0, -3.6, 0);
+    const banner = new THREE.Mesh(GEO.plane, new THREE.MeshBasicMaterial({color:"#ffffff", side: THREE.DoubleSide, fog: false}));
+    banner.scale.set(18, 7, 1); banner.position.set(0, -10, 0); g.add(banner);
+    box(g, 0.06, 4.2, 0.06, lambert("#d0d4dc"), 0, -6.6, 0);
+    g.traverse(o => o.userData.balloon = i);
+    const r = 120 + ((i * 97) % 380), a0 = (i / LAYOUT.BALLOONS) * Math.PI * 2;
+    balloons.push({g, env, neck, band, banner, r, a0, h: 95 + (i * 37) % 70, speed: (0.006 + (i % 5) * 0.002) * (i % 2 ? 1 : -1), key: null});
+    scene.add(g);
+  }
+})();
+function balloonTexture(ad, i){
+  const c = document.createElement("canvas"); c.width = 768; c.height = 300; const ctx = c.getContext("2d");
+  ctx.fillStyle = ad ? "#ffffff" : "#141b33"; ctx.fillRect(0, 0, 768, 300);
+  ctx.fillStyle = ad ? ad.color : "#f2b544"; ctx.fillRect(0, 0, 768, 16); ctx.fillRect(0, 284, 768, 16);
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  const main = ad ? ad.text : "REKLAMA JOYI", sub = ad ? ad.sub : (CFG.ownerContact || "");
+  let fs = 110; ctx.font = `400 ${fs}px "Dela Gothic One", Impact, sans-serif`;
+  while (ctx.measureText(main).width > 700 && fs > 36) { fs -= 6; ctx.font = `400 ${fs}px "Dela Gothic One", Impact, sans-serif`; }
+  ctx.fillStyle = ad ? ad.color : "#f2b544"; ctx.fillText(main, 384, sub ? 120 : 150);
+  if (sub) { let f2 = 46; ctx.font = `700 ${f2}px Manrope, sans-serif`; while (ctx.measureText(sub).width > 700 && f2 > 22) { f2 -= 3; ctx.font = `700 ${f2}px Manrope, sans-serif`; } ctx.fillStyle = ad ? "#141b33" : "#eef3f7"; ctx.fillText(sub, 384, 222); }
+  return new THREE.CanvasTexture(c);
+}
+function renderBalloons(list){
+  balloonAds = Array.isArray(list) ? list : [];
+  balloons.forEach((b, i) => {
+    const ad = balloonAds[i] || null, key = ad ? ad.updatedAt + ad.text : "empty";
+    if (b.key === key) return; b.key = key;
+    const col = ad ? ad.color : ["#e84393","#2fb3b0","#f2b544","#ff7a6b","#7d5ba6","#1d5fa8"][i % 6];
+    b.env.material.color.set(col); b.neck.material.color.set(col);
+    if (b.banner.material.map) b.banner.material.map.dispose();
+    b.banner.material.map = balloonTexture(ad, i); b.banner.material.needsUpdate = true;
+  });
+}
+function tickBalloons(now){
+  const t = now / 1000;
+  for (const b of balloons) {
+    const a = b.a0 + t * b.speed;
+    b.g.position.set(Math.cos(a) * b.r, b.h + Math.sin(t * 0.5 + b.a0) * 3, Math.sin(a) * b.r * 1.2);
+    b.g.rotation.y = Math.atan2(camera.position.x - b.g.position.x, camera.position.z - b.g.position.z);   // banner faces the viewer
+  }
+}
+function showBalloon(i){
+  const ad = balloonAds[i];
+  $("cardMod").hidden = true; $("cardAd").hidden = true; $("cardClearAd").hidden = true;
+  $("cardTitle").textContent = ad ? ad.text : "Bo'sh havo shari";
+  $("cardMeta").textContent = `🎈 Havo shari ${i + 1}`;
+  $("cardInfo").hidden = false; $("cardInfo").textContent = ad ? (ad.sub || "") : `Havo shariga reklama uchun: ${CFG.ownerContact || "admin"}`;
+  $("cardDot").style.background = ad ? ad.color : "#3c4152"; $("cardDot").textContent = "🎈";
+  $("cardLink").hidden = !(ad && ad.link); if (ad && ad.link) { $("cardLink").href = ad.link; $("cardLink").textContent = "Ochish"; }
+  $("card").hidden = false;
+}
 const imgCache = new Map();
 function loadImage(id){
   if (!imgCache.has(id)) imgCache.set(id, new Promise(res => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = "img/" + id; }));
   return imgCache.get(id);
 }
 async function screenTexture(slot, sc){
-  const c = document.createElement("canvas"); c.width = 1024; c.height = 452; const ctx = c.getContext("2d");
+  const def = LAYOUT.SCREENS.find(x => x.id === slot);
+  const W = 1024, H = Math.round(W * def.h / def.w), k = H / 452;   // k scales the type to the screen's shape
+  const c = document.createElement("canvas"); c.width = W; c.height = H; const ctx = c.getContext("2d");
+  const fit = (txt, size, weight, family, maxW) => { let fs = size; ctx.font = `${weight} ${fs}px ${family}`; while (ctx.measureText(txt).width > maxW && fs > 24) { fs -= 4; ctx.font = `${weight} ${fs}px ${family}`; } return fs; };
+  const DISPLAY = `"Dela Gothic One", Impact, sans-serif`, BODY = "Manrope, sans-serif";
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
   if (!sc) {
-    const g = ctx.createLinearGradient(0, 0, 1024, 452); g.addColorStop(0, "#141b33"); g.addColorStop(1, "#1d2a4f");
-    ctx.fillStyle = g; ctx.fillRect(0, 0, 1024, 452);
-    ctx.strokeStyle = "rgba(242,181,68,.5)"; ctx.setLineDash([22, 14]); ctx.lineWidth = 6; ctx.strokeRect(30, 30, 964, 392); ctx.setLineDash([]);
-    ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    ctx.fillStyle = "#f2b544"; ctx.font = `400 92px "Dela Gothic One", Impact, sans-serif`; ctx.fillText("REKLAMA JOYI", 512, 180);
-    ctx.fillStyle = "#eef3f7"; ctx.font = "700 44px Manrope, sans-serif"; ctx.fillText("Bo'sh · " + (CFG.ownerContact || "") , 512, 280);
-    ctx.fillStyle = "#9aa8be"; ctx.font = "600 30px Manrope, sans-serif"; ctx.fillText("Ekran " + slot, 512, 352);
+    const g = ctx.createLinearGradient(0, 0, W, H); g.addColorStop(0, "#141b33"); g.addColorStop(1, "#1d2a4f");
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = "rgba(242,181,68,.55)"; ctx.setLineDash([26, 16]); ctx.lineWidth = 8; ctx.strokeRect(30, 30, W - 60, H - 60); ctx.setLineDash([]);
+    fit("REKLAMA JOYI", 150 * k, 400, DISPLAY, W - 120); ctx.fillStyle = "#f2b544"; ctx.fillText("REKLAMA JOYI", W/2, H * 0.4);
+    fit("Bo'sh · " + (CFG.ownerContact || ""), 64 * k, 700, BODY, W - 120); ctx.fillStyle = "#eef3f7"; ctx.fillText("Bo'sh · " + (CFG.ownerContact || ""), W/2, H * 0.62);
+    ctx.font = `600 ${Math.round(36 * k)}px ${BODY}`; ctx.fillStyle = "#9aa8be"; ctx.fillText("Ekran " + slot, W/2, H * 0.78);
     return new THREE.CanvasTexture(c);
   }
-  ctx.fillStyle = "#0b0f1d"; ctx.fillRect(0, 0, 1024, 452);
+  ctx.fillStyle = "#0b0f1d"; ctx.fillRect(0, 0, W, H);
   const im = sc.img ? await loadImage(sc.img) : null;
-  if (im) { const r = Math.max(1024 / im.width, 452 / im.height), w = im.width * r, h = im.height * r; ctx.drawImage(im, (1024 - w)/2, (452 - h)/2, w, h); }
-  else { const g = ctx.createLinearGradient(0, 0, 1024, 452); g.addColorStop(0, "#141b33"); g.addColorStop(1, "#24305a"); ctx.fillStyle = g; ctx.fillRect(0, 0, 1024, 452); }
-  ctx.fillStyle = sc.color || "#f2b544"; ctx.fillRect(0, 0, 1024, 14); ctx.fillRect(0, 438, 1024, 14);
+  if (im) { const r = Math.max(W / im.width, H / im.height), w = im.width * r, h = im.height * r; ctx.drawImage(im, (W - w)/2, (H - h)/2, w, h); }
+  else { const g = ctx.createLinearGradient(0, 0, W, H); g.addColorStop(0, "#141b33"); g.addColorStop(1, "#24305a"); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
+  ctx.fillStyle = sc.color || "#f2b544"; ctx.fillRect(0, 0, W, 18); ctx.fillRect(0, H - 18, W, 18);
   if (sc.text) {
-    if (im) { const g = ctx.createLinearGradient(0, 230, 0, 452); g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(1, "rgba(0,0,0,.82)"); ctx.fillStyle = g; ctx.fillRect(0, 200, 1024, 252); }
-    ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    let fs = im ? 84 : 120; ctx.font = `400 ${fs}px "Dela Gothic One", Impact, sans-serif`;
-    while (ctx.measureText(sc.text).width > 940 && fs > 40) { fs -= 6; ctx.font = `400 ${fs}px "Dela Gothic One", Impact, sans-serif`; }
-    ctx.fillStyle = sc.color || "#f2b544"; ctx.fillText(sc.text, 512, im ? (sc.sub ? 330 : 370) : (sc.sub ? 190 : 226));
-    if (sc.sub) { let f2 = 46; ctx.font = `700 ${f2}px Manrope, sans-serif`; while (ctx.measureText(sc.sub).width > 940 && f2 > 22) { f2 -= 3; ctx.font = `700 ${f2}px Manrope, sans-serif`; } ctx.fillStyle = "#ffffff"; ctx.fillText(sc.sub, 512, im ? 396 : 300); }
+    if (im) { const g = ctx.createLinearGradient(0, H * 0.5, 0, H); g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(1, "rgba(0,0,0,.85)"); ctx.fillStyle = g; ctx.fillRect(0, H * 0.45, W, H * 0.55); }
+    fit(sc.text, (im ? 110 : 160) * k, 400, DISPLAY, W - 80);
+    ctx.fillStyle = sc.color || "#f2b544"; ctx.fillText(sc.text, W/2, im ? H * (sc.sub ? 0.74 : 0.82) : H * (sc.sub ? 0.42 : 0.5));
+    if (sc.sub) { fit(sc.sub, 60 * k, 700, BODY, W - 80); ctx.fillStyle = "#ffffff"; ctx.fillText(sc.sub, W/2, im ? H * 0.89 : H * 0.66); }
   }
   return new THREE.CanvasTexture(c);
 }
@@ -679,8 +741,8 @@ function showScreen(slotId){
 }
 function flyToScreen(slot){
   const dir = new THREE.Vector3(Math.sin(slot.rot), 0, Math.cos(slot.rot));
-  const target = new THREE.Vector3(slot.x, 11, slot.z);
-  const camPos = target.clone().add(dir.multiplyScalar(60)).add(new THREE.Vector3(0, 6, 0));
+  const target = new THREE.Vector3(slot.x, slot.y, slot.z);
+  const camPos = target.clone().add(dir.multiplyScalar(150)).add(new THREE.Vector3(0, -10, 0));
   fly = {t: REDUCED ? 1 : 0, fromT: controls.target.clone(), toT: target, fromC: camera.position.clone(), toC: camPos};
 }
 
@@ -897,6 +959,7 @@ function loop(now){
   detailTick += dt; if (detailTick > 0.4) { detailTick = 0; refreshDetail(false); if (lifeCenter.distanceTo(new THREE.Vector3(controls.target.x, 0, controls.target.z)) > 70) recenterLife(controls.target); }
   if (!REDUCED) tickLife(dt);
   if (preview) { bob += dt*2; preview.position.y = Math.max(0, Math.sin(bob)*0.15); }
+  tickBalloons(REDUCED ? 0 : now);
   if (!REDUCED) for (const t of towerLights) t.guard.rotation.y = now / 1000 * t.speed + t.phase;
   if (!REDUCED) { const tt = now / 650; detailed.forEach(v => { const f = v.group.userData.flag; if (f) f.rotation.y = Math.sin(tt + v.group.userData.flagPhase) * 0.18; }); if (preview && preview.userData.flag) preview.userData.flag.rotation.y = Math.sin(tt) * 0.18; }
   for (let i = bubbles.length - 1; i >= 0; i--) { const b = bubbles[i], age = (now - b.born)/1000; b.s.position.y += dt*0.15; b.s.material.opacity = age > 6 ? Math.max(0, 1 - (age - 6)) : 1; if (age > 7) { scene.remove(b.s); b.s.material.dispose(); bubbles.splice(i, 1); } }
@@ -910,8 +973,9 @@ canvas.addEventListener("pointerdown", e => downAt = {x:e.clientX, y:e.clientY})
 canvas.addEventListener("pointerup", e => {
   if (!downAt || Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 6) return;
   ptr.x = e.clientX/innerWidth*2 - 1; ptr.y = -(e.clientY/innerHeight)*2 + 1; ray.setFromCamera(ptr, camera);
-  const hits = ray.intersectObjects([detailRoot, massBody, bbRoot, ...screenMeshes.values()], true);
+  const hits = ray.intersectObjects([detailRoot, massBody, bbRoot, ...screenMeshes.values(), ...balloons.map(b => b.g)], true);
   for (const h of hits) {
+    if (h.object.userData.balloon != null) return showBalloon(h.object.userData.balloon);
     if (h.object.userData.screen) return showScreen(h.object.userData.screen);
     if (h.object.userData.bb) return showBillboard(h.object.userData.bb);
     if (h.object.userData.bid) return showCard(h.object.userData.bid);
@@ -994,7 +1058,7 @@ const Server = {
   async init(h){
     try { CFG = {...CFG, ...(await (await fetch("/api/config")).json())}; } catch (e) {}
     const st = await (await fetch("/api/state")).json();
-    h.buildings(st.buildings); h.billboards(st.billboards || []); h.screens(st.screens || {}); h.chatAll(st.chat || []); h.online(st.online); h.voice(st.voice);
+    h.buildings(st.buildings); h.billboards(st.billboards || []); h.screens(st.screens || {}); h.balloons(st.balloons || []); h.chatAll(st.chat || []); h.online(st.online); h.voice(st.voice);
     const dev = new URLSearchParams(location.search).get("dev");
     if (TG || dev) {
       try {
@@ -1013,6 +1077,7 @@ const Server = {
     es.addEventListener("mine", e => h.mineAdd(JSON.parse(e.data)));
     es.addEventListener("billboards", e => h.billboards(JSON.parse(e.data)));
     es.addEventListener("screens", e => h.screens(JSON.parse(e.data)));
+    es.addEventListener("balloons", e => h.balloons(JSON.parse(e.data)));
     es.addEventListener("building_del", e => h.buildingDel(JSON.parse(e.data).id));
     es.addEventListener("chat_purge", e => h.chatPurge(JSON.parse(e.data).uid));
   },
@@ -1479,6 +1544,41 @@ $("buildBtn").onclick = async () => {
 /* ================= Owner: crossroads billboards ================= */
 $("openBillboards").onclick = () => openBillboardManager();
 $("openScreens").onclick = () => openScreenManager();
+$("openBalloons").onclick = () => openBalloonManager();
+function balloonForm(box, cur, onSave, onClear){
+  let color = (cur && cur.color) || "#e84393";
+  const mk = (ph, val, max) => { const w = el("div", "inp plain"), i = el("input"); i.placeholder = ph; i.value = val || ""; i.maxLength = max; w.append(i); box.append(w); return i; };
+  const text = mk("Katta yozuv: Chorraha", cur && cur.text, 30), sub = mk("Kichik yozuv: Yuklab oling", cur && cur.sub, 50), link = mk("Havola: https://...", cur && cur.link, 200), client = mk("Mijoz (faqat sizga): ism, telefon, muddat", cur && cur.client, 60);
+  const sw = el("div", "swatches");
+  for (const c of ["#e84393","#2fb3b0","#f2b544","#ff7a6b","#7d5ba6","#1d5fa8","#c0392b"]) { const b = el("button", "sw"); b.type = "button"; b.style.background = c; b.setAttribute("aria-pressed", c === color); b.onclick = () => { color = c; sw.querySelectorAll(".sw").forEach(x => x.setAttribute("aria-pressed", x === b)); }; sw.append(b); }
+  box.append(sw);
+  const grid = el("div", "grid");
+  const save = el("button", "go", "Saqlash"); save.type = "button"; save.onclick = () => onSave({text: text.value, sub: sub.value, link: link.value, client: client.value, color});
+  grid.append(save);
+  if (onClear) { const del = el("button", "warn", "Bo'shatish"); del.type = "button"; del.onclick = onClear; grid.append(del); }
+  const c = el("button", null, "Yopish"); c.type = "button"; c.onclick = closeModal; grid.append(c);
+  box.append(grid);
+}
+function openBalloonManager(){
+  const call = async (body, okText) => { try { await API.call("/api/owner/balloons", body); closeModal(); toast(okText); } catch (e) { toast(errText(e)); } };
+  openModal(box => {
+    const busy = balloonAds.filter(Boolean).length;
+    box.append(el("h3", null, "🎈 Havo sharlari"), el("p", null, `${LAYOUT.BALLOONS} ta shardan ${busy} tasida reklama bor. Hammasiga bir xil reklama qo'ying yoki bittasini tanlab alohida qo'ying.`));
+    const grid = el("div", "slots");
+    const all = el("button", "busy"); all.type = "button"; all.append(el("span", null, "🎈 Hammasi"), el("small", null, "bir xil reklama"));
+    all.onclick = () => openModal(b2 => { b2.append(el("h3", null, "Hamma sharlarga bir xil reklama"), el("p", null, `${LAYOUT.BALLOONS} ta shar birdan yangilanadi.`)); balloonForm(b2, balloonAds.find(Boolean), ad => call({all: true, ad}, "Hamma sharlar yangilandi"), () => call({all: true, ad: null}, "Hamma sharlar bo'shatildi")); });
+    grid.append(all);
+    balloonAds.length = Math.max(balloonAds.length, 0);
+    for (let i = 0; i < LAYOUT.BALLOONS; i++) {
+      const ad = balloonAds[i], b = el("button", ad ? "busy" : null); b.type = "button";
+      b.append(el("span", null, "Shar " + (i + 1)), el("small", null, ad ? (ad.client || ad.text) : "bo'sh"));
+      b.onclick = () => openModal(b2 => { b2.append(el("h3", null, "🎈 Shar " + (i + 1))); balloonForm(b2, ad, a => call({index: i, ad: a}, "Shar yangilandi"), ad ? () => call({index: i, ad: null}, "Shar bo'shatildi") : null); });
+      grid.append(b);
+    }
+    box.append(grid);
+    const c = el("button", null, "Yopish"); c.type = "button"; c.onclick = closeModal; box.append(c);
+  });
+}
 function openScreenManager(){
   openModal(box => {
     const busy = Object.keys(screens).length;
@@ -1564,6 +1664,7 @@ function openBillboardManager(){
     buildings: setBuildings,
     billboards: renderBillboards,
     screens: renderScreens,
+    balloons: renderBalloons,
     buildingDel: id => { mine = mine.filter(m => m.id !== id); if (draft.id === id) draft.id = null; const v = detailed.get(id); if (v) { dropDetail(v); detailed.delete(id); } setBuildings(buildings.filter(b => b.id !== id)); renderMine(); },
     chatPurge: uid => { document.querySelectorAll("#chatOl li").forEach(li => { if (li.dataset.uid === String(uid)) li.remove(); }); },
     building: b => { if (mine.some(m => m.id === b.id)) mine = mine.map(m => m.id === b.id ? b : m); upsertBuilding(b); },
@@ -1587,6 +1688,7 @@ function openBillboardManager(){
   $("cap").textContent = (CFG.plotCount || PLOTS.length).toLocaleString("ru-RU").replace(/,/g, " ");
   $("igLink").textContent = "@" + CFG.ownerIg; $("igLink").href = "https://instagram.com/" + CFG.ownerIg;
   if (!Object.keys(screens).length) renderScreens({});
+  if (!balloonAds.length) renderBalloons([]);
   renderControls(); renderVoice();
 })();
 </script>
