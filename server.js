@@ -145,7 +145,7 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(200, { "content-type": type, "cache-control": "public, max-age=86400" });
       return res.end(img);
     }
-    if (url.pathname === "/health") { res.writeHead(200); return res.end("ok"); }
+    if (url.pathname === "/health") { res.writeHead(200); return res.end("ok · saqlash: " + (store.REDIS ? "upstash" : "fayl (vaqtinchalik!)") + " · binolar: " + db.buildings.length); }
     // static files
     let file = url.pathname === "/" ? "/index.html" : decodeURIComponent(url.pathname);
     const full = path.join(PUBLIC, path.normalize(file));
