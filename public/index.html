@@ -317,7 +317,7 @@ if (TG) { TG.ready(); TG.expand(); try { TG.setHeaderColor("#0f1424"); TG.setBac
 const haptic = t => { try { TG && TG.HapticFeedback.notificationOccurred(t); } catch (e) {} };
 
 let CFG = {
-  ownerIg: "zafarx", maxFloors: 50, extraBuilding: 50, plotCount: 10200, maxBuildingsPerUser: 0, stageLimit: 6, yardPrice: 30, adMinFloors: 10,
+  ownerIg: "zafarx", ownerContact: "@zafarx", maxFloors: 50, extraBuilding: 50, plotCount: 10200, maxBuildingsPerUser: 0, stageLimit: 6, yardPrice: 30, adMinFloors: 10,
   floorTable: (() => { let t = 0; return Array.from({length:50}, (_, i) => { const f = i + 1, pr = f <= 1 ? 0 : f <= 5 ? 10 : 20; t += pr; return {floor:f, price:pr, total:t}; }); })(),
 };
 const YARD_ITEMS = [{id:"basseyn",name:"🏊 Basseyn"},{id:"favvora",name:"⛲ Favvora"},{id:"bog",name:"🌳 Bog'"},{id:"bolalar",name:"🛝 Bolalar maydonchasi"},{id:"shiypon",name:"⛺ Shiypon"},{id:"mashina",name:"🚗 Mashina"},{id:"gulzor",name:"🌷 Gulzor"},{id:"mangal",name:"🔥 Mangal"}];
