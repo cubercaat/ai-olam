@@ -57,9 +57,9 @@ const routes = {
   "GET /api/config": () => ({
     ownerIg: CFG.ownerIg, maxFloors: CFG.maxFloors, extraBuilding: CFG.extraBuilding, plotCount: CFG.plotCount,
     maxBuildingsPerUser: CFG.maxBuildingsPerUser, floorTable: pricing.table(), kinds: BUILDING_KINDS, stageLimit: CFG.stageLimit,
-    yardPrice: CFG.yardPrice, yardItems: YARD_ITEMS, adMinFloors: CFG.adMinFloors, monitorMinFloors: city.MONITOR_MIN, ownerContact: CFG.ownerContact,
+    yardPrice: CFG.yardPrice, yardItems: YARD_ITEMS, adMinFloors: CFG.adMinFloors, monitorMinFloors: city.MONITOR_MIN, balloonPrices: CFG.balloonPrices, ownerContact: CFG.ownerContact,
   }),
-  "GET /api/state": () => ({ buildings: db.buildings.map(city.publicBuilding), billboards: db.billboards || [], screens: db.screens || {}, balloons: db.balloons || [], chat: db.chat.slice(-80), online: hub.clients.size, voice: voice.view() }),
+  "GET /api/state": () => ({ buildings: db.buildings.map(city.publicBuilding), billboards: db.billboards || [], screens: db.screens || {}, balloons: city.balloonView(), chat: db.chat.slice(-80), online: hub.clients.size, voice: voice.view() }),
   "POST /api/session": (req) => {
     const u = loginUser(req);
     if (!u) throw new city.Fail("auth");
@@ -88,6 +88,14 @@ const routes = {
   "POST /api/admin/building": (req, uid, body) => { city.punishBuilding(uid, body.id, body.action, body.floors, body.reason); return { ok: true }; },
   "POST /api/admin/ban": (req, uid, body) => { city.setBan(uid, body.uid, body.on !== false, body.reason); return { ok: true }; },
   "POST /api/owner/screen": async (req, uid, body) => ({ screen: await city.setScreen(uid, body) }),
+  "POST /api/balloon/book": async (req, uid, body) => {
+    const k = city.bookBalloon(uid, body);
+    if (k.status === "paid") return { status: "booked", booking: k };
+    const link = await bot.createBalloonInvoice(k);
+    return { status: "invoice", stars: k.stars, link, booking: { id: k.id, balloon: k.balloon, start: k.start, end: k.end } };
+  },
+  "POST /api/balloon/mine": (req, uid) => ({ bookings: city.myBookings(uid) }),
+  "POST /api/admin/balloon-clear": (req, uid, body) => { city.clearBalloon(uid, body.balloon); return { ok: true }; },
   "POST /api/owner/balloons": (req, uid, body) => { city.setBalloons(uid, body); return { ok: true }; },
   "POST /api/owner/screen/delete": async (req, uid, body) => { await city.deleteScreen(uid, body.slot); return { ok: true }; },
   "POST /api/admin/mute": (req, uid, body) => ({ until: voice.mute(uid, +body.uid, Math.max(0, Math.min(10080, +body.minutes || 0))) }),

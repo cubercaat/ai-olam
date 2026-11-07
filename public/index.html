@@ -36,7 +36,7 @@ button{cursor:pointer}
 .banner{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 112px);z-index:9;background:rgba(242,181,68,.16);border:1px solid rgba(242,181,68,.45);color:var(--gold);font-size:12.5px;padding:8px 12px;border-radius:10px;width:max-content;max-width:calc(100% - 32px);text-align:center;backdrop-filter:blur(8px)}
 
 .nav{position:fixed;z-index:6;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 16px);display:flex;justify-content:center;gap:10px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
-.nav button{border:0;border-radius:16px;padding:14px 18px;font-weight:800;font-size:15px;white-space:nowrap}
+.nav button{border:0;border-radius:16px;padding:14px 16px;font-weight:800;font-size:15px;white-space:nowrap}
 .nav .primary{background:var(--tile);color:#08201f;box-shadow:0 10px 30px rgba(47,179,176,.35),inset 0 -3px 0 var(--tile-deep)}
 .nav .ghost{background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(8px);position:relative}
 .badge{position:absolute;top:-6px;right:-6px;background:var(--bad);color:#fff;font-size:11px;font-weight:800;border-radius:999px;min-width:20px;height:20px;display:grid;place-items:center;padding:0 5px}
@@ -194,6 +194,7 @@ button{cursor:pointer}
 
 <nav class="nav" id="nav">
   <button class="primary" id="openBuild">🏗 Qurish</button>
+  <button class="ghost" id="openAds" aria-label="Havo shariga reklama">🎈</button>
   <button class="ghost" id="openSquare"><span class="vdot" id="vdot" hidden></span>💬 Maydon<span class="badge" id="unread" hidden>0</span></button>
 </nav>
 
@@ -317,7 +318,7 @@ if (TG) { TG.ready(); TG.expand(); try { TG.setHeaderColor("#0f1424"); TG.setBac
 const haptic = t => { try { TG && TG.HapticFeedback.notificationOccurred(t); } catch (e) {} };
 
 let CFG = {
-  ownerIg: "zafarx", ownerContact: "@zafarx", maxFloors: 50, extraBuilding: 50, plotCount: 10200, maxBuildingsPerUser: 0, stageLimit: 6, yardPrice: 30, adMinFloors: 10,
+  ownerIg: "zafarx", ownerContact: "@zafarx", balloonPrices: [{hours:1,stars:20},{hours:12,stars:100},{hours:24,stars:150}], maxFloors: 50, extraBuilding: 50, plotCount: 10200, maxBuildingsPerUser: 0, stageLimit: 6, yardPrice: 30, adMinFloors: 10,
   floorTable: (() => { let t = 0; return Array.from({length:50}, (_, i) => { const f = i + 1, pr = f <= 1 ? 0 : f <= 5 ? 10 : 20; t += pr; return {floor:f, price:pr, total:t}; }); })(),
 };
 const YARD_ITEMS = [{id:"basseyn",name:"🏊 Basseyn"},{id:"favvora",name:"⛲ Favvora"},{id:"bog",name:"🌳 Bog'"},{id:"bolalar",name:"🛝 Bolalar maydonchasi"},{id:"shiypon",name:"⛺ Shiypon"},{id:"mashina",name:"🚗 Mashina"},{id:"gulzor",name:"🌷 Gulzor"},{id:"mangal",name:"🔥 Mangal"}];
@@ -339,7 +340,8 @@ const DECORS = [{id:"daraxt",name:"🌳 Daraxt"},{id:"chiroq",name:"💡 Chiroq"
 const NICK_RE = /^(?!.*\.\.)(?!\.)(?!.*\.$)[a-z0-9._]{1,30}$/;
 /* ================= City plan (shared with the server: layout.js) ================= */
 const LAYOUT = window.CityLayout;
-const {STREET_GAP, AVENUE, ROWS, LOTS, LIMIT_X, LIMIT_Z, PLOTS, CROSS_X, streetZ, streetName, lotX, address} = LAYOUT;
+const {STREET_GAP, AVENUE, ROWS, LOTS, LIMIT_X, LIMIT_Z, PLOTS, CROSS_X, MAJOR_X, streetZ, streetName, lotX, address} = LAYOUT;
+const BS = 1.8;   // building scale: one floor ≈ 2.9 units, a resident ≈ 1.4
 const plotAt = i => PLOTS[i % PLOTS.length];
 
 /* ================= Three.js ================= */
@@ -349,12 +351,12 @@ renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
 const scene = new THREE.Scene();
 const hour = new Date().getHours();
 const NIGHT = hour >= 19 || hour < 6;
-scene.fog = new THREE.Fog(NIGHT ? "#10162b" : "#2a2f4a", 160, 760);
-const camera = new THREE.PerspectiveCamera(50, 1, 0.5, 1600);
-camera.position.set(40, 38, 52);
+scene.fog = new THREE.Fog(NIGHT ? "#10162b" : "#2a2f4a", 320, 2000);
+const camera = new THREE.PerspectiveCamera(50, 1, 0.5, 7000);
+camera.position.set(90, 95, 135);
 const controls = new THREE.OrbitControls(camera, canvas);
 controls.enableDamping = true; controls.maxPolarAngle = Math.PI * 0.47;
-controls.minDistance = 8; controls.maxDistance = 900; controls.screenSpacePanning = false;
+controls.minDistance = 8; controls.maxDistance = 2200; controls.screenSpacePanning = false;
 scene.add(new THREE.HemisphereLight(NIGHT ? "#7f9fe0" : "#b9d4ff", "#3a2a3a", NIGHT ? 0.55 : 0.85));
 const sun = new THREE.DirectionalLight(NIGHT ? "#8fa8ff" : "#ffd2a1", NIGHT ? 0.35 : 0.9);
 sun.position.set(-40, 60, 20); scene.add(sun);
@@ -362,7 +364,7 @@ sun.position.set(-40, 60, 20); scene.add(sun);
   const m = new THREE.ShaderMaterial({side:THREE.BackSide, depthWrite:false, fog:false, uniforms:{n:{value:NIGHT?1:0}},
     vertexShader:"varying vec3 p;void main(){p=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
     fragmentShader:"uniform float n;varying vec3 p;void main(){float h=clamp(p.y*1.6,0.,1.);vec3 lo=mix(vec3(.95,.55,.38),vec3(.12,.12,.25),n);vec3 mid=mix(vec3(.32,.22,.45),vec3(.06,.07,.16),n);vec3 hi=mix(vec3(.06,.08,.18),vec3(.01,.02,.06),n);vec3 c=mix(lo,mid,smoothstep(0.,.25,h));c=mix(c,hi,smoothstep(.25,1.,h));gl_FragColor=vec4(c,1.);}"});
-  const sky = new THREE.Mesh(new THREE.SphereGeometry(1400, 32, 16), m); scene.add(sky);
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(3400, 32, 16), m); scene.add(sky);
 })();
 
 const lambert = c => new THREE.MeshLambertMaterial({color:c});
@@ -391,39 +393,102 @@ function textSprite(text, {bg="rgba(15,20,36,.84)", fg="#eef3f7", size=44, scale
 }
 
 /* ---- ground, streets, lamps, square ---- */
+// Roundabout ad cubes ("REKLAMA JOYI" until the owner books one); the owner's ads replace single cubes.
+const ROUNDABOUTS = [];
+for (let s = -ROWS; s <= ROWS; s++) for (const x of MAJOR_X) if (!(x === 0 && s === 0)) ROUNDABOUTS.push({x, z: streetZ(s)});
+let adCubes = null;
 (function base(){
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(LAYOUT.WALL_X*2 + 600, LAYOUT.WALL_Z*2 + 600), lambert("#2c3b33"));
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(LAYOUT.WALL_X*2 + 1200, LAYOUT.WALL_Z*2 + 1200), lambert("#2c3b33"));
   ground.rotation.x = -Math.PI/2; scene.add(ground);
-  const road = lambert("#2f3342"), walk = lambert("#6d6a64");
-  const flat = (w, d, mat, x, y, z) => { const m = new THREE.Mesh(GEO.plane, mat); m.scale.set(w, d, 1); m.rotation.x = -Math.PI/2; m.position.set(x, y, z); scene.add(m); };
+  const road = lambert("#2b2f3d"), walk = lambert("#7a766e"), grass = lambert("#3f7a4f"), white = basic("#e8e8e8"), yellow = basic("#d9c47a");
+  const mx = new THREE.Matrix4(), flatQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI/2, 0, 0)), flatQz = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI/2, 0, Math.PI/2));
+  const V = (x, y, z) => new THREE.Vector3(x, y, z);
+  // collect instances, then build one InstancedMesh per kind
+  const sets = new Map();
+  const add = (kind, pos, quat, scale) => { if (!sets.has(kind)) sets.set(kind, []); sets.get(kind).push([pos, quat, scale]); };
+  const flat = (kind, x, y, z, w, d, rotZ) => add(kind, V(x, y, z), rotZ ? flatQz : flatQ, V(w, d, 1));
+  const W2 = LIMIT_X + 10, Z2 = LIMIT_Z + 10;
+  // east-west streets
   for (let s = -ROWS; s <= ROWS; s++) {
-    const z = streetZ(s);
-    flat(LIMIT_X*2, 4.6, road, 0, 0.02, z);
-    flat(LIMIT_X*2, 1.4, walk, 0, 0.03, z + 3); flat(LIMIT_X*2, 1.4, walk, 0, 0.03, z - 3);
-    for (const xs of [1,-1]) { const sign = textSprite(streetName(s), {bg:"rgba(29,95,168,.92)", size:34, scale:0.022}); sign.position.set(xs*(AVENUE/2 + 2.6), 3.3, z + 2.6); scene.add(sign); }
+    const z = streetZ(s), w = LAYOUT.streetWidth(s), blv = LAYOUT.isBoulevard(s);
+    flat("road", 0, 0.02, z, W2*2, w);
+    flat("walk", 0, 0.05, z + w/2 + 1.3, W2*2, 2.6); flat("walk", 0, 0.05, z - w/2 - 1.3, W2*2, 2.6);
+    if (blv) { flat("grass", 0, 0.06, z, W2*2, 2.6); for (let x = -W2 + 4; x < W2; x += 11) if (!LAYOUT.CROSS_X.some(c => Math.abs(c - x) < 12)) add("tree", V(x, 0, z), null, V(1, 1, 1)); }
+    else for (let x = -W2 + 2; x < W2; x += 7) if (!LAYOUT.CROSS_X.some(c => Math.abs(c - x) < 10)) flat("dash", x, 0.04, z, 3, 0.22);
+    for (const xs of [1,-1]) { const sign = textSprite(streetName(s), {bg: blv ? "rgba(242,181,68,.95)" : "rgba(29,95,168,.92)", fg: blv ? "#2a1a00" : "#eef3f7", size:34, scale:0.035}); sign.position.set(xs*(AVENUE/2 + 4), 5, z + w/2 + 2.5); scene.add(sign); }
+    // lamps on both sidewalks
+    for (let x = -W2 + 8; x < W2; x += 22) { add("pole", V(x, 2.6, z + w/2 + 2.2), null, V(1, 1, 1)); add("bulb", V(x, 5.2, z + w/2 + 2.2), null, V(1, 1, 1)); add("pole", V(x + 11, 2.6, z - w/2 - 2.2), null, V(1, 1, 1)); add("bulb", V(x + 11, 5.2, z - w/2 - 2.2), null, V(1, 1, 1)); }
   }
-  flat(AVENUE, LIMIT_Z*2, road, 0, 0.025, 0); flat(1.2, LIMIT_Z*2, lambert("#3f7a4f"), 0, 0.04, 0);
-  for (let k = 1; k < LOTS/10; k++) for (const xs of [1,-1]) flat(5, LIMIT_Z*2, road, xs*(lotX(k*10 - 1) + lotX(k*10))/2, 0.022, 0);
-  const av = textSprite("Mustaqillik shoh ko'chasi", {bg:"rgba(242,181,68,.95)", fg:"#2a1a00", size:34, scale:0.024}); av.position.set(0, 4.4, 14); scene.add(av);
-  // dashed centre lines (instanced)
-  const dashes = [];
-  for (let s = -ROWS; s <= ROWS; s++) for (let x = -LIMIT_X + 2; x < LIMIT_X; x += 6) if (Math.abs(x) > AVENUE/2 + 1) dashes.push([x, streetZ(s)]);
-  const dm = new THREE.InstancedMesh(GEO.plane, basic("#c9b98a"), dashes.length), mx = new THREE.Matrix4(), q = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI/2, 0, 0));
-  dashes.forEach(([x,z], i) => { mx.compose(new THREE.Vector3(x, 0.035, z), q, new THREE.Vector3(2.4, 0.18, 1)); dm.setMatrixAt(i, mx); }); scene.add(dm);
-  // lamps
-  const lamps = [];
-  for (let s = -ROWS; s <= ROWS; s++) for (let x = -LIMIT_X + 6; x < LIMIT_X; x += 18) if (Math.abs(x) > AVENUE) { lamps.push([x, streetZ(s) + 3.4]); lamps.push([x + 9, streetZ(s) - 3.4]); }
-  const poles = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.07, 0.09, 3.2, 5), lambert("#252a38"), lamps.length);
-  const bulbs = new THREE.InstancedMesh(new THREE.SphereGeometry(0.24, 6, 5), basic(NIGHT ? "#ffe3a0" : "#e9edf2"), lamps.length);
-  lamps.forEach(([x,z], i) => { mx.makeTranslation(x, 1.6, z); poles.setMatrixAt(i, mx); mx.makeTranslation(x, 3.3, z); bulbs.setMatrixAt(i, mx); });
-  scene.add(poles, bulbs);
-  // central square
-  const sq = new THREE.Mesh(new THREE.CylinderGeometry(7, 7, 0.12, 8), lambert("#2fb3b0")); sq.position.y = 0.06; scene.add(sq);
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(7, 0.35, 6, 8), lambert("#f2b544")); ring.rotation.x = Math.PI/2; ring.position.y = 0.15; scene.add(ring);
-  const f1 = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.6, 0.7, 16), lambert("#d9cdb3")); f1.position.y = 0.4; scene.add(f1);
-  const f2 = new THREE.Mesh(new THREE.CylinderGeometry(1.9, 1.9, 0.1, 16), basic("#5fd6e8")); f2.position.y = 0.78; scene.add(f2);
-  const col = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.35, 3.2, 10), lambert("#e8dcc0")); col.position.y = 2.2; scene.add(col);
-  const top = new THREE.Mesh(new THREE.SphereGeometry(0.7, 16, 10), lambert("#2fb3b0")); top.position.y = 4.1; scene.add(top);
+  // north-south avenues and cross streets
+  for (const c of LAYOUT.CROSSES) {
+    flat("road", c.x, 0.025, 0, Z2*2, c.width, true);
+    flat("walk", c.x + c.width/2 + 1.3, 0.05, 0, Z2*2, 2.6, true); flat("walk", c.x - c.width/2 - 1.3, 0.05, 0, Z2*2, 2.6, true);
+    if (c.kind === "major") { flat("grass", c.x, 0.06, 0, Z2*2, 2.4, true); for (let z = -Z2 + 4; z < Z2; z += 12) if (Math.abs(z / LAYOUT.STREET_GAP - Math.round(z / LAYOUT.STREET_GAP)) * LAYOUT.STREET_GAP > 14) add("tree", V(c.x, 0, z), null, V(0.9, 0.9, 0.9)); }
+    else for (let z = -Z2 + 2; z < Z2; z += 7) if (Math.abs(z / LAYOUT.STREET_GAP - Math.round(z / LAYOUT.STREET_GAP)) * LAYOUT.STREET_GAP > 8) flat("dash", c.x, 0.045, z, 3, 0.22, true);
+  }
+  // intersections
+  for (let s = -ROWS; s <= ROWS; s++) {
+    const z = streetZ(s), w = LAYOUT.streetWidth(s);
+    for (const c of LAYOUT.CROSSES) {
+      if (c.x === 0 && s === 0) continue;
+      flat("road", c.x, 0.03, z, c.width + 5.2, w + 5.2);
+      if (c.kind === "major") {
+        const r = Math.max(c.width, w) / 2 + 3;
+        add("rdisc", V(c.x, 0.032, z), null, V(r, 1, r));
+        add("island", V(c.x, 0.1, z), null, V(1, 1, 1)); add("rim", V(c.x, 0.2, z), flatQ, V(1, 1, 1));
+        add("pillar", V(c.x, 5, z), null, V(1, 1, 1));
+      } else {
+        // zebra crossings on all four arms + traffic lights on two corners
+        for (let k = -2; k <= 2; k++) {
+          flat("zebra", c.x + k * 1.4, 0.05, z + w/2 + 2, 0.8, 3.2); flat("zebra", c.x + k * 1.4, 0.05, z - w/2 - 2, 0.8, 3.2);
+          flat("zebra", c.x + c.width/2 + 2, 0.05, z + k * 1.4, 3.2, 0.8); flat("zebra", c.x - c.width/2 - 2, 0.05, z + k * 1.4, 3.2, 0.8);
+        }
+        const red = ((s + Math.round(c.x)) & 1) === 0;
+        for (const [dx, dz] of [[1, 1], [-1, -1]]) {
+          const px = c.x + dx * (c.width/2 + 2.4), pz = z + dz * (w/2 + 2.4);
+          add("tpole", V(px, 2.4, pz), null, V(1, 1, 1)); add("tbox", V(px, 5, pz), null, V(1, 1, 1));
+          add(red ? "red" : "green", V(px, 5.4 - (red ? 0 : 0.7), pz + 0.36 * -dz), null, V(1, 1, 1));
+        }
+      }
+    }
+  }
+  const GEOS = {
+    road: [GEO.plane, road], walk: [GEO.plane, walk], grass: [GEO.plane, grass], dash: [GEO.plane, yellow], zebra: [GEO.plane, white],
+    tree: [null, null], pole: [new THREE.CylinderGeometry(0.1, 0.13, 5.2, 5), lambert("#252a38")], bulb: [new THREE.SphereGeometry(0.38, 6, 5), basic(NIGHT ? "#ffe3a0" : "#e9edf2")],
+    rdisc: [new THREE.CylinderGeometry(1, 1, 0.04, 28), road], island: [new THREE.CylinderGeometry(5, 5, 0.2, 24), grass], rim: [new THREE.TorusGeometry(5, 0.3, 6, 24), lambert("#f2b544")],
+    pillar: [new THREE.CylinderGeometry(0.6, 0.8, 10, 10), lambert("#3b3f58")],
+    tpole: [new THREE.CylinderGeometry(0.1, 0.12, 4.8, 5), lambert("#20242f")], tbox: [new THREE.BoxGeometry(0.6, 1.8, 0.6), lambert("#151821")],
+    red: [new THREE.SphereGeometry(0.22, 6, 5), basic("#ff4d4d")], green: [new THREE.SphereGeometry(0.22, 6, 5), basic("#4ade80")],
+  };
+  const trunkG = new THREE.CylinderGeometry(0.25, 0.35, 3, 6), crownG = new THREE.IcosahedronGeometry(2, 0);
+  for (const [kind, list] of sets) {
+    if (kind === "tree") {
+      const tr = new THREE.InstancedMesh(trunkG, lambert("#6b4f3a"), list.length), cr = new THREE.InstancedMesh(crownG, lambert("#3f8f52"), list.length);
+      list.forEach(([p, , sc], i) => { mx.compose(V(p.x, 1.5 * sc.y, p.z), new THREE.Quaternion(), sc); tr.setMatrixAt(i, mx); mx.compose(V(p.x, 4 * sc.y, p.z), new THREE.Quaternion(), sc); cr.setMatrixAt(i, mx); });
+      scene.add(tr, cr); continue;
+    }
+    const [g, m] = GEOS[kind];
+    const im = new THREE.InstancedMesh(g, m, list.length);
+    list.forEach(([p, q, sc], i) => { mx.compose(p, q || new THREE.Quaternion(), sc); im.setMatrixAt(i, mx); });
+    scene.add(im);
+  }
+  // ad cubes on the roundabout pillars
+  const c = document.createElement("canvas"); c.width = 512; c.height = 320; const ctx = c.getContext("2d");
+  ctx.fillStyle = "#141b33"; ctx.fillRect(0, 0, 512, 320); ctx.fillStyle = "#f2b544"; ctx.fillRect(0, 0, 512, 14); ctx.fillRect(0, 306, 512, 14);
+  ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.font = `400 64px "Dela Gothic One", Impact, sans-serif`; ctx.fillStyle = "#f2b544"; ctx.fillText("REKLAMA", 256, 120); ctx.fillText("JOYI", 256, 196);
+  ctx.font = "700 32px Manrope, sans-serif"; ctx.fillStyle = "#eef3f7"; ctx.fillText(CFG.ownerContact || "@zafarx", 256, 268);
+  adCubes = new THREE.InstancedMesh(new THREE.BoxGeometry(9, 5.6, 9), new THREE.MeshBasicMaterial({map: new THREE.CanvasTexture(c)}), ROUNDABOUTS.length);
+  ROUNDABOUTS.forEach((r, i) => { mx.makeTranslation(r.x, 12.8, r.z); adCubes.setMatrixAt(i, mx); });
+  adCubes.userData.roundabout = true;
+  scene.add(adCubes);
+  // central square (scaled up)
+  const sq = new THREE.Mesh(new THREE.CylinderGeometry(16, 16, 0.14, 8), lambert("#2fb3b0")); sq.position.y = 0.07; scene.add(sq);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(16, 0.6, 6, 8), lambert("#f2b544")); ring.rotation.x = Math.PI/2; ring.position.y = 0.2; scene.add(ring);
+  const f1 = new THREE.Mesh(new THREE.CylinderGeometry(5, 5.8, 1.2, 20), lambert("#d9cdb3")); f1.position.y = 0.6; scene.add(f1);
+  const f2 = new THREE.Mesh(new THREE.CylinderGeometry(4.4, 4.4, 0.1, 20), basic("#5fd6e8")); f2.position.y = 1.25; scene.add(f2);
+  const col = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.9, 14, 12), lambert("#e8dcc0")); col.position.y = 7; scene.add(col);
+  const top = new THREE.Mesh(new THREE.SphereGeometry(1.6, 16, 10), lambert("#2fb3b0")); top.position.y = 14.6; scene.add(top);
+  const av = textSprite("Mustaqillik maydoni", {bg:"rgba(242,181,68,.95)", fg:"#2a1a00", size:34, scale:0.045}); av.position.set(0, 19, 0); scene.add(av);
 })();
 
 /* ---- detailed buildings ---- */
@@ -622,22 +687,26 @@ const towerLights = [];
 })();
 
 /* ---- hot-air balloons carrying ads ---- */
-let balloonAds = [];
+let balloonAds = [], balloonState = [];
 const balloons = [];
+const SKY_X = LIMIT_X - 60, SKY_Z = LIMIT_Z - 60;
+const randomSpot = () => ({x: (Math.random() * 2 - 1) * SKY_X, z: (Math.random() * 2 - 1) * SKY_Z});
 (function makeBalloons(){
   for (let i = 0; i < LAYOUT.BALLOONS; i++) {
-    const g = new THREE.Group();
-    const env = new THREE.Mesh(new THREE.SphereGeometry(7, 20, 14), lambert("#e84393")); env.scale.set(1, 1.2, 1); env.position.y = 10; g.add(env);
-    const band = new THREE.Mesh(new THREE.CylinderGeometry(7.05, 7.05, 2.2, 20, 1, true), lambert("#ffffff")); band.position.y = 10; g.add(band);
-    const neck = new THREE.Mesh(new THREE.ConeGeometry(3.2, 4, 14, 1, true), lambert("#e84393")); neck.rotation.x = Math.PI; neck.position.y = 2.6; g.add(neck);
-    for (const [x, z] of [[-1,-1],[1,-1],[-1,1],[1,1]]) box(g, 0.08, 4, 0.08, lambert("#6b4f3a"), x*1.1, -1, z*1.1);
-    box(g, 2.4, 1.6, 2.4, lambert("#8a5a3b"), 0, -3.6, 0);
+    const g = new THREE.Group(), body = new THREE.Group(); body.scale.setScalar(2.4); g.add(body);
+    const env = new THREE.Mesh(new THREE.SphereGeometry(7, 20, 14), lambert("#e84393")); env.scale.set(1, 1.2, 1); env.position.y = 10; body.add(env);
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(7.05, 7.05, 2.2, 20, 1, true), lambert("#ffffff")); band.position.y = 10; body.add(band);
+    const neck = new THREE.Mesh(new THREE.ConeGeometry(3.2, 4, 14, 1, true), lambert("#e84393")); neck.rotation.x = Math.PI; neck.position.y = 2.6; body.add(neck);
+    for (const [x, z] of [[-1,-1],[1,-1],[-1,1],[1,1]]) box(body, 0.08, 4, 0.08, lambert("#6b4f3a"), x*1.1, -1, z*1.1);
+    box(body, 2.4, 1.6, 2.4, lambert("#8a5a3b"), 0, -3.6, 0);
     const banner = new THREE.Mesh(GEO.plane, new THREE.MeshBasicMaterial({color:"#ffffff", side: THREE.DoubleSide, fog: false}));
-    banner.scale.set(18, 7, 1); banner.position.set(0, -10, 0); g.add(banner);
-    box(g, 0.06, 4.2, 0.06, lambert("#d0d4dc"), 0, -6.6, 0);
+    banner.scale.set(20, 7.8, 1); banner.position.set(0, -10.5, 0); body.add(banner);
+    box(body, 0.06, 4.6, 0.06, lambert("#d0d4dc"), 0, -6.6, 0);
     g.traverse(o => o.userData.balloon = i);
-    const r = 120 + ((i * 97) % 380), a0 = (i / LAYOUT.BALLOONS) * Math.PI * 2;
-    balloons.push({g, env, neck, band, banner, r, a0, h: 95 + (i * 37) % 70, speed: (0.006 + (i % 5) * 0.002) * (i % 2 ? 1 : -1), key: null});
+    const pos = randomSpot();
+    // a few balloons start above the main square so they are visible at once
+    if (i < 6) { pos.x = Math.cos(i) * 140; pos.z = Math.sin(i) * 160; }
+    balloons.push({g, env, neck, banner, pos, target: randomSpot(), h: 175 + (i * 37) % 70, speed: 5 + (i % 4) * 1.5, key: null, ph: i});
     scene.add(g);
   }
 })();
@@ -646,17 +715,20 @@ function balloonTexture(ad, i){
   ctx.fillStyle = ad ? "#ffffff" : "#141b33"; ctx.fillRect(0, 0, 768, 300);
   ctx.fillStyle = ad ? ad.color : "#f2b544"; ctx.fillRect(0, 0, 768, 16); ctx.fillRect(0, 284, 768, 16);
   ctx.textAlign = "center"; ctx.textBaseline = "middle";
-  const main = ad ? ad.text : "REKLAMA JOYI", sub = ad ? ad.sub : (CFG.ownerContact || "");
+  const main = ad ? ad.text : "REKLAMA JOYI", sub = ad ? ad.sub : `1 soat ${priceFor(1)}⭐ · Mini App'da`;
   let fs = 110; ctx.font = `400 ${fs}px "Dela Gothic One", Impact, sans-serif`;
   while (ctx.measureText(main).width > 700 && fs > 36) { fs -= 6; ctx.font = `400 ${fs}px "Dela Gothic One", Impact, sans-serif`; }
   ctx.fillStyle = ad ? ad.color : "#f2b544"; ctx.fillText(main, 384, sub ? 120 : 150);
   if (sub) { let f2 = 46; ctx.font = `700 ${f2}px Manrope, sans-serif`; while (ctx.measureText(sub).width > 700 && f2 > 22) { f2 -= 3; ctx.font = `700 ${f2}px Manrope, sans-serif`; } ctx.fillStyle = ad ? "#141b33" : "#eef3f7"; ctx.fillText(sub, 384, 222); }
   return new THREE.CanvasTexture(c);
 }
-function renderBalloons(list){
-  balloonAds = Array.isArray(list) ? list : [];
+const priceFor = h => ((CFG.balloonPrices || []).find(p => p.hours === h) || {stars: "?"}).stars;
+// view: [{ad, paid, until, freeAt, queue}] from the server (older servers sent plain ads)
+function renderBalloons(view){
+  balloonState = (Array.isArray(view) ? view : []).map(v => (v && "freeAt" in v) ? v : {ad: v || null, paid: false, until: null, freeAt: Date.now(), queue: 0});
+  balloonAds = balloonState.map(v => v.ad);
   balloons.forEach((b, i) => {
-    const ad = balloonAds[i] || null, key = ad ? ad.updatedAt + ad.text : "empty";
+    const ad = balloonAds[i] || null, key = ad ? (ad.updatedAt || "") + ad.text + (ad.sub || "") + ad.color : "empty";
     if (b.key === key) return; b.key = key;
     const col = ad ? ad.color : ["#e84393","#2fb3b0","#f2b544","#ff7a6b","#7d5ba6","#1d5fa8"][i % 6];
     b.env.material.color.set(col); b.neck.material.color.set(col);
@@ -664,23 +736,84 @@ function renderBalloons(list){
     b.banner.material.map = balloonTexture(ad, i); b.banner.material.needsUpdate = true;
   });
 }
+// balloons wander across the whole city, each to a new random spot when it reaches the last one
+let lastBalloonT = 0;
 function tickBalloons(now){
-  const t = now / 1000;
+  const dt = lastBalloonT ? Math.min(0.1, (now - lastBalloonT) / 1000) : 0; lastBalloonT = now;
   for (const b of balloons) {
-    const a = b.a0 + t * b.speed;
-    b.g.position.set(Math.cos(a) * b.r, b.h + Math.sin(t * 0.5 + b.a0) * 3, Math.sin(a) * b.r * 1.2);
+    const dx = b.target.x - b.pos.x, dz = b.target.z - b.pos.z, len = Math.hypot(dx, dz);
+    if (len < 8) b.target = randomSpot(); else { const k = Math.min(1, b.speed * dt / len); b.pos.x += dx * k; b.pos.z += dz * k; }
+    b.g.position.set(b.pos.x, b.h + Math.sin(now / 2000 + b.ph) * 4, b.pos.z);
     b.g.rotation.y = Math.atan2(camera.position.x - b.g.position.x, camera.position.z - b.g.position.z);   // banner faces the viewer
   }
 }
+const timeStr = t => new Date(t).toLocaleString("ru-RU", {day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"});
 function showBalloon(i){
-  const ad = balloonAds[i];
+  const v = balloonState[i] || {ad: null}, ad = v.ad;
   $("cardMod").hidden = true; $("cardAd").hidden = true; $("cardClearAd").hidden = true;
   $("cardTitle").textContent = ad ? ad.text : "Bo'sh havo shari";
-  $("cardMeta").textContent = `🎈 Havo shari ${i + 1}`;
-  $("cardInfo").hidden = false; $("cardInfo").textContent = ad ? (ad.sub || "") : `Havo shariga reklama uchun: ${CFG.ownerContact || "admin"}`;
+  $("cardMeta").textContent = `🎈 Havo shari ${i + 1}` + (v.paid ? ` · ${timeStr(v.until)} gacha band` : " · bo'sh") + (v.queue ? ` · navbatda ${v.queue} ta bron` : "");
+  $("cardInfo").hidden = false; $("cardInfo").textContent = (ad && ad.sub) || `1 soat ${priceFor(1)}⭐, 12 soat ${priceFor(12)}⭐, 24 soat ${priceFor(24)}⭐`;
   $("cardDot").style.background = ad ? ad.color : "#3c4152"; $("cardDot").textContent = "🎈";
   $("cardLink").hidden = !(ad && ad.link); if (ad && ad.link) { $("cardLink").href = ad.link; $("cardLink").textContent = "Ochish"; }
+  const mod = $("cardMod"); mod.replaceChildren(); mod.hidden = false;
+  const buy = el("button", null, "🎈 Shu sharga reklama berish"); buy.type = "button"; buy.style.color = "var(--gold)"; buy.style.borderColor = "rgba(242,181,68,.5)"; buy.style.background = "rgba(242,181,68,.1)";
+  buy.onclick = () => openBalloonBooking(i); mod.append(buy);
+  if (me && me.admin && v.paid) { const rm = el("button", null, "🚫 Reklamani olib tashlash"); rm.type = "button"; rm.onclick = async () => { try { await API.call("/api/admin/balloon-clear", {balloon: i}); toast("Reklama olib tashlandi"); $("card").hidden = true; } catch (e) { toast(errText(e)); } }; mod.append(rm); }
   $("card").hidden = false;
+}
+function openBalloonBooking(pre){
+  let sel = pre == null ? "any" : pre, hours = 1, color = "#e84393";
+  openModal(box => {
+    box.append(el("h3", null, "🎈 Havo shariga reklama"), el("p", null, "Reklamangiz shar ostidagi bayroqda shahar bo'ylab uchib yuradi. Shar band bo'lsa, navbatga bron qilinadi va oldingi reklama tugashi bilan sizniki chiqadi."));
+    const grid = el("div", "slots");
+    const pick = (v, b) => { sel = v; grid.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); grid.querySelectorAll("button").forEach(x => x.style.outline = x === b ? "2px solid var(--gold)" : "none"); upd(); };
+    const any = el("button", "busy"); any.type = "button"; any.append(el("span", null, "Eng tez"), el("small", null, "bo'shagan shar")); any.onclick = () => pick("any", any); grid.append(any);
+    for (let i = 0; i < LAYOUT.BALLOONS; i++) {
+      const v = balloonState[i] || {}, b = el("button", v.paid ? "busy" : null); b.type = "button";
+      b.append(el("span", null, "Shar " + (i + 1)), el("small", null, v.paid || v.freeAt > Date.now() + 60000 ? timeStr(v.freeAt).split(", ")[1] + " dan" : "bo'sh"));
+      b.onclick = () => pick(i, b); grid.append(b);
+      if (sel === i) setTimeout(() => pick(i, b));
+    }
+    if (sel === "any") setTimeout(() => pick("any", any));
+    box.append(grid);
+    const chips = el("div", "chips");
+    for (const p of CFG.balloonPrices || []) { const c = el("button", "chip", `${p.hours} soat · ${p.stars}⭐`); c.type = "button"; c.setAttribute("aria-pressed", p.hours === hours); c.onclick = () => { hours = p.hours; chips.querySelectorAll(".chip").forEach(x => x.setAttribute("aria-pressed", x === c)); upd(); }; chips.append(c); }
+    box.append(chips);
+    const mk = (ph, max) => { const w = el("div", "inp plain"), i = el("input"); i.placeholder = ph; i.maxLength = max; w.append(i); box.append(w); return i; };
+    const text = mk("Katta yozuv: Aziz Kiyimlari", 30), sub = mk("Kichik yozuv: Chegirma 30%", 50), link = mk("Havola: instagram.com/... yoki t.me/...", 200);
+    const sw = el("div", "swatches");
+    for (const c of ["#e84393","#2fb3b0","#f2b544","#ff7a6b","#7d5ba6","#1d5fa8","#c0392b"]) { const b = el("button", "sw"); b.type = "button"; b.style.background = c; b.setAttribute("aria-pressed", c === color); b.onclick = () => { color = c; sw.querySelectorAll(".sw").forEach(x => x.setAttribute("aria-pressed", x === b)); }; sw.append(b); }
+    box.append(sw);
+    const sum = el("div", "summary"); box.append(sum);
+    const go = el("button", "go", "To'lash"); go.type = "button";
+    function upd(){
+      const now = Date.now();
+      let idx = sel, start;
+      if (sel === "any") { start = Infinity; balloonState.forEach((v, i) => { const t = Math.max(now, v.freeAt || now); if (t < start) { start = t; idx = i; } }); if (!isFinite(start)) start = now; }
+      else start = Math.max(now, (balloonState[sel] || {}).freeAt || now);
+      const end = start + hours * 3600e3, stars = me && me.owner ? 0 : priceFor(hours);
+      sum.replaceChildren();
+      const row = (a, b, cls) => { const d = el("div", cls); d.append(el("span", null, a), el("span", null, b)); sum.append(d); };
+      row("Shar", sel === "any" ? `${idx + 1} (eng tez bo'shaydigani)` : String(sel + 1));
+      row("Boshlanishi", start - now < 60000 ? "hozir" : timeStr(start) + " (bron)");
+      row("Tugashi", timeStr(end));
+      row("Narxi", stars ? stars + " ⭐" : "bepul", "tot");
+      go.textContent = stars ? `${stars} ⭐ to'lash` : "Joylash";
+    }
+    go.onclick = async () => {
+      if (!API) return;
+      if (!text.value.trim()) return toast("Reklama yozuvini kiriting");
+      go.disabled = true;
+      try {
+        const r = await API.bookBalloon({balloon: sel, hours, ad: {text: text.value, sub: sub.value, link: link.value, color}});
+        closeModal(); haptic("success");
+        toast(r.paid ? "To'lov qabul qilindi! Reklamangiz belgilangan vaqtda uchadi." : "Reklama joylandi.", 5000);
+      } catch (e) { go.disabled = false; toast(errText(e)); }
+    };
+    const grid2 = el("div", "grid"); const c = el("button", null, "Yopish"); c.type = "button"; c.onclick = closeModal; grid2.append(go, c); box.append(grid2);
+    upd();
+  });
 }
 const imgCache = new Map();
 function loadImage(id){
@@ -742,7 +875,7 @@ function showScreen(slotId){
 function flyToScreen(slot){
   const dir = new THREE.Vector3(Math.sin(slot.rot), 0, Math.cos(slot.rot));
   const target = new THREE.Vector3(slot.x, slot.y, slot.z);
-  const camPos = target.clone().add(dir.multiplyScalar(150)).add(new THREE.Vector3(0, -10, 0));
+  const camPos = target.clone().add(dir.multiplyScalar(260)).add(new THREE.Vector3(0, -20, 0));
   fly = {t: REDUCED ? 1 : 0, fromT: controls.target.clone(), toT: target, fromC: camera.position.clone(), toC: camPos};
 }
 
@@ -788,12 +921,13 @@ function billboardTexture(bb){
 function renderBillboards(list){
   billboards = list || [];
   for (const g of [...bbRoot.children]) { bbRoot.remove(g); disposeGroup(g); }
+  const mx = new THREE.Matrix4(), taken = new Set(billboards.map(bb => bb.x + ":" + bb.z));
+  if (adCubes) { ROUNDABOUTS.forEach((r, i) => { if (taken.has(r.x + ":" + r.z)) adCubes.setMatrixAt(i, ZERO); else { mx.makeTranslation(r.x, 12.8, r.z); adCubes.setMatrixAt(i, mx); } }); adCubes.instanceMatrix.needsUpdate = true; }
   for (const bb of billboards) {
-    const g = new THREE.Group(); g.position.set(bb.x + (bb.x === 0 ? AVENUE/2 + 3.2 : 5.6), 0, bb.z + 3.2);
-    box(g, 0.3, 6, 0.3, lambert("#2a2f3f"), -2.6, 3, 0); box(g, 0.3, 6, 0.3, lambert("#2a2f3f"), 2.6, 3, 0);
-    box(g, 7.4, 3.9, 0.25, lambert("#1b1f33"), 0, 7.2, 0);
+    const g = new THREE.Group(); g.position.set(bb.x, 0, bb.z);
     const tex = billboardTexture(bb);
-    for (const side of [1, -1]) { const m = new THREE.Mesh(GEO.plane, new THREE.MeshBasicMaterial({map: tex})); m.scale.set(7, 3.5, 1); m.position.set(0, 7.2, side * 0.14); if (side < 0) m.rotation.y = Math.PI; g.add(m); }
+    const cube = new THREE.Mesh(new THREE.BoxGeometry(11, 5.5, 11), [0,1,2,3,4,5].map(k => new THREE.MeshBasicMaterial(k === 2 || k === 3 ? {color: bb.color || "#f2b544"} : {map: tex})));
+    cube.position.y = 13; g.add(cube);
     g.traverse(o => o.userData.bb = bb.id);
     bbRoot.add(g);
   }
@@ -817,11 +951,11 @@ scene.add(massBody, massRoof, massYard);
 const _m = new THREE.Matrix4(), _c = new THREE.Color(), ZERO = new THREE.Matrix4().makeScale(0,0,0);
 function setMass(i, b, plot, hidden){
   if (hidden || !b.yard) massYard.setMatrixAt(i, ZERO);
-  else { const yp = plotAt(b.yard.plot); _m.makeScale(5.8, 0.12, 5.8).setPosition(yp.x, 0.06, yp.z); massYard.setMatrixAt(i, _m); }
+  else { const yp = plotAt(b.yard.plot); _m.makeScale(5.8*BS, 0.12, 5.8*BS).setPosition(yp.x, 0.06, yp.z); massYard.setMatrixAt(i, _m); }
   if (hidden) { massBody.setMatrixAt(i, ZERO); massRoof.setMatrixAt(i, ZERO); return; }
-  const h = massHeight(b);
-  _m.makeScale(4, h, 3.8).setPosition(plot.x, h/2 + 0.1, plot.z); massBody.setMatrixAt(i, _m);
-  _m.makeScale(4.2, 0.4, 4).setPosition(plot.x, h + 0.25, plot.z); massRoof.setMatrixAt(i, _m);
+  const h = massHeight(b) * BS;
+  _m.makeScale(4*BS, h, 3.8*BS).setPosition(plot.x, h/2 + 0.1, plot.z); massBody.setMatrixAt(i, _m);
+  _m.makeScale(4.2*BS, 0.6, 4*BS).setPosition(plot.x, h + 0.3, plot.z); massRoof.setMatrixAt(i, _m);
   massBody.setColorAt(i, _c.set(b.kind === "ofis" ? "#5d86b0" : b.wall)); massRoof.setColorAt(i, _c.set(b.roof));
 }
 
@@ -847,9 +981,9 @@ function refreshDetail(force){
   const t = controls.target;
   if (!force && lastDetailAt && lastDetailAt.distanceTo(t) < 10) return;
   lastDetailAt = t.clone();
-  const R = 85, near = [];
+  const R = 170, near = [];
   buildings.forEach((b, i) => { const p = plotOf(b, i); const d = (p.x - t.x)**2 + (p.z - t.z)**2; if (d < R*R) near.push({b, p, d}); });
-  near.sort((a, b) => a.d - b.d); near.length = Math.min(near.length, 140);
+  near.sort((a, b) => a.d - b.d); near.length = Math.min(near.length, 150);
   const keep = new Set();
   for (const {b, p} of near) {
     keep.add(b.id);
@@ -857,13 +991,13 @@ function refreshDetail(force){
     if (cur && cur.ver === ver) continue;
     if (cur) dropDetail(cur);
     const g = makeBuilding(b);
-    g.position.set(p.x, 0, p.z); g.rotation.y = p.side > 0 ? Math.PI : 0;
+    g.position.set(p.x, 0, p.z); g.rotation.y = p.side > 0 ? Math.PI : 0; g.scale.setScalar(BS);
     const lab = textSprite(labelText(b), mine.some(m => m.id === b.id) ? {bg:"rgba(242,181,68,.95)", fg:"#2a1a00"} : {});
     lab.position.set(0, massHeight(b) + (b.floors >= CFG.adMinFloors ? 7 : 1.2), 0); g.add(lab);
     g.traverse(o => o.userData.bid = b.id);
     detailRoot.add(g);
     let yard = null;
-    if (b.yard) { const yp = plotAt(b.yard.plot); yard = makeYard(b); yard.position.set(yp.x, 0, yp.z); yard.rotation.y = yp.side > 0 ? Math.PI : 0; yard.traverse(o => o.userData.bid = b.id); detailRoot.add(yard); }
+    if (b.yard) { const yp = plotAt(b.yard.plot); yard = makeYard(b); yard.scale.setScalar(BS); yard.position.set(yp.x, 0, yp.z); yard.rotation.y = yp.side > 0 ? Math.PI : 0; yard.traverse(o => o.userData.bid = b.id); detailRoot.add(yard); }
     detailed.set(b.id, {group:g, yard, ver});
   }
   for (const [id, v] of detailed) if (!keep.has(id)) { dropDetail(v); detailed.delete(id); }
@@ -894,7 +1028,7 @@ let lifeCenter = new THREE.Vector3(0, 0, 0);
     const g = new THREE.Group();
     const bm = new THREE.Mesh(bodyG, lambert(cloth[i % cloth.length])); bm.position.y = 0.6; g.add(bm);
     const hm = new THREE.Mesh(headG, lambert(skin[i % skin.length])); hm.position.y = 1.25; g.add(hm);
-    walkers.push({g, ds: 0, lane: Math.random() < .5 ? 3 : -3, t: Math.random()*2 - 1, v: (0.004 + Math.random()*0.007) * (Math.random() < .5 ? 1 : -1), ph: Math.random()*6, pause: 0, seed: i});
+    walkers.push({g, ds: 0, lane: Math.random() < .5 ? 1 : -1, t: Math.random()*2 - 1, v: (0.004 + Math.random()*0.007) * (Math.random() < .5 ? 1 : -1), ph: Math.random()*6, pause: 0, seed: i});
     scene.add(g);
   }
   const carG = new THREE.BoxGeometry(2.0, 0.7, 1.0), cabG = new THREE.BoxGeometry(1.1, 0.5, 0.9);
@@ -913,18 +1047,18 @@ function recenterLife(t){
   for (const c of cars) c.ds = Math.max(-ROWS, Math.min(ROWS, s0 + ((c.seed % 5) - 2)));
 }
 function tickLife(dt){
-  const span = 90;
+  const span = 150;
   for (const w of walkers) {
     if (w.pause > 0) { w.pause -= dt; continue; }
     w.t += w.v * dt * 60; if (w.t > 1 || w.t < -1) { w.v = -w.v; w.t = Math.max(-1, Math.min(1, w.t)); }
     if (Math.random() < 0.0008) w.pause = 1 + Math.random()*3;
     w.ph += dt * 9;
-    w.g.position.set(lifeCenter.x + w.t*span, Math.abs(Math.sin(w.ph))*0.06, streetZ(w.ds) + w.lane);
+    w.g.position.set(lifeCenter.x + w.t*span, 0.15 + Math.abs(Math.sin(w.ph))*0.06, streetZ(w.ds) + w.lane * (LAYOUT.streetWidth(w.ds)/2 + 1.3));
     w.g.rotation.y = w.v > 0 ? Math.PI/2 : -Math.PI/2;
   }
   for (const c of cars) {
     c.t += c.v * c.dir * dt * 60; if (c.t > 1) c.t = -1; if (c.t < -1) c.t = 1;
-    c.g.position.set(lifeCenter.x + c.t*span*1.4, 0, streetZ(c.ds) + (c.dir > 0 ? 1.1 : -1.1)); c.g.rotation.y = c.dir > 0 ? 0 : Math.PI;
+    c.g.position.set(lifeCenter.x + c.t*span*1.4, 0, streetZ(c.ds) + (c.dir > 0 ? 1 : -1) * LAYOUT.streetWidth(c.ds) / 4); c.g.rotation.y = c.dir > 0 ? 0 : Math.PI;
   }
 }
 
@@ -933,9 +1067,9 @@ const bubbles = [];
 function bubbleAt(nick, text){
   const b = byNick.get(nick); if (!b) return;
   const i = buildings.indexOf(b), p = plotOf(b, i);
-  if (p.x - controls.target.x > 200 || p.z - controls.target.z > 200) return;
+  if (Math.abs(p.x - controls.target.x) > 400 || Math.abs(p.z - controls.target.z) > 400) return;
   const s = textSprite(text.length > 34 ? text.slice(0, 33) + "…" : text, {bg:"rgba(255,255,255,.95)", fg:"#141b33", size:38});
-  s.material = s.material.clone(); s.position.set(p.x, massHeight(b) + 3, p.z); scene.add(s);
+  s.material = s.material.clone(); s.scale.multiplyScalar(1.6); s.position.set(p.x, massHeight(b) * BS + 8, p.z); scene.add(s);
   bubbles.push({s, born: performance.now()});
 }
 
@@ -956,7 +1090,7 @@ function loop(now){
   if (fly) { fly.t = Math.min(1, fly.t + 0.035); const e = 1 - Math.pow(1 - fly.t, 3); controls.target.lerpVectors(fly.fromT, fly.toT, e); camera.position.lerpVectors(fly.fromC, fly.toC, e); if (fly.t >= 1) fly = null; }
   // keep the camera inside the city
   controls.target.x = Math.max(-LAYOUT.WALL_X, Math.min(LAYOUT.WALL_X, controls.target.x)); controls.target.z = Math.max(-LAYOUT.WALL_Z, Math.min(LAYOUT.WALL_Z, controls.target.z));
-  detailTick += dt; if (detailTick > 0.4) { detailTick = 0; refreshDetail(false); if (lifeCenter.distanceTo(new THREE.Vector3(controls.target.x, 0, controls.target.z)) > 70) recenterLife(controls.target); }
+  detailTick += dt; if (detailTick > 0.4) { detailTick = 0; refreshDetail(false); if (lifeCenter.distanceTo(new THREE.Vector3(controls.target.x, 0, controls.target.z)) > 110) recenterLife(controls.target); }
   if (!REDUCED) tickLife(dt);
   if (preview) { bob += dt*2; preview.position.y = Math.max(0, Math.sin(bob)*0.15); }
   tickBalloons(REDUCED ? 0 : now);
@@ -1016,7 +1150,7 @@ function showBillboard(id){
   $("cardAd").hidden = true; $("cardClearAd").hidden = true;
   $("cardDot").style.background = bb.color; $("cardDot").textContent = "📢";
   $("cardLink").hidden = !bb.link; if (bb.link) { $("cardLink").href = bb.link; $("cardLink").textContent = "Ochish"; }
-  $("card").hidden = false; flyTo({x: bb.x, z: bb.z + 3, side: -1}, 22);
+  $("card").hidden = false; flyTo({x: bb.x, z: bb.z, side: -1}, 40);
 }
 function showCard(id){
   $("cardLink").hidden = false; $("cardMod").hidden = true;
@@ -1032,7 +1166,7 @@ function showCard(id){
   $("cardClearAd").hidden = !(me && me.admin && b.adText && !mine.some(m => m.id === b.id));
   renderCardMod(b);
   $("cardClearAd").onclick = async () => { try { await API.call("/api/admin/clear-ad", {id: b.id}); toast("Reklama o'chirildi"); $("card").hidden = true; } catch (e) { toast(errText(e)); } };
-  $("card").hidden = false; flyTo(p, 20);
+  $("card").hidden = false; flyTo(p, 34 + b.floors * 2.2);
 }
 $("findForm").addEventListener("submit", e => {
   e.preventDefault();
@@ -1091,6 +1225,16 @@ const Server = {
     throw {code: status === "cancelled" ? "cancelled" : "pay_failed"};
   },
   chat(text){ return this.call("/api/chat", {text}); },
+  async bookBalloon(body){
+    if (!session) throw {code: "auth"};
+    const j = await this.call("/api/balloon/book", body);
+    if (j.status === "booked") return {paid: false};
+    if (!j.link) throw {code: "no_bot"};
+    if (!TG) throw {code: "need_tg"};
+    const status = await new Promise(res => TG.openInvoice(j.link, res));
+    if (status === "paid") return {paid: true};
+    throw {code: status === "cancelled" ? "cancelled" : "pay_failed"};
+  },
   deleteChat(id){ return this.call("/api/chat/delete", {id}); },
 };
 
@@ -1129,6 +1273,7 @@ const Claude = {
     await this.db.collection("chat").add({id: Math.random().toString(36).slice(2), name: me && me.nick ? "@" + me.nick : "Mehmon", nick: me && me.nick, text, ts: Date.now()});
   },
   async deleteChat(){},
+  async bookBalloon(){ throw {code: "pay_demo"}; },
 };
 let API = null;
 
@@ -1474,15 +1619,15 @@ function updatePreview(move){
   if (ed) { editing = ed; if (detailed.has(ed.id)) setDetailVisible(detailed.get(ed.id), false); }
   const b = {...draft, nick: currentNick() || "siz", name: $("bizName").value.trim() || (KIND[draft.kind].biz ? KIND[draft.kind].name : ""), adText: $("adText").value.trim(), monitorText: $("monitorText").value.trim(), adLink: "", plot: plotIdx};
   preview = makeBuilding(b);
-  preview.position.set(plot.x, 0, plot.z); preview.rotation.y = plot.side > 0 ? Math.PI : 0;
+  preview.scale.setScalar(BS); preview.position.set(plot.x, 0, plot.z); preview.rotation.y = plot.side > 0 ? Math.PI : 0;
   const lab = textSprite(labelText(b), {bg:"rgba(242,181,68,.95)", fg:"#2a1a00"}); lab.position.set(0, massHeight(b) + (b.floors >= CFG.adMinFloors ? 7 : 1.2), 0); preview.add(lab);
   scene.add(preview);
   if (draft.yard) {
     const yi = ed && ed.yard ? ed.yard.plot : yardSpotFor(plotIdx);
-    if (yi != null) { const yp = plotAt(yi); previewYard = makeYard({...b, yard: {plot: yi, items: draft.yardItems}}); previewYard.position.set(yp.x, 0, yp.z); previewYard.rotation.y = yp.side > 0 ? Math.PI : 0; scene.add(previewYard); }
+    if (yi != null) { const yp = plotAt(yi); previewYard = makeYard({...b, yard: {plot: yi, items: draft.yardItems}}); previewYard.scale.setScalar(BS); previewYard.position.set(yp.x, 0, yp.z); previewYard.rotation.y = yp.side > 0 ? Math.PI : 0; scene.add(previewYard); }
   }
   refreshMass();
-  if (move !== false) flyTo(plot, draft.floors > 12 ? 28 + draft.floors * 0.8 : 18);
+  if (move !== false) flyTo(plot, 34 + draft.floors * 2.2);
 }
 $("yardOn").addEventListener("change", e => { draft.yard = e.target.checked; renderControls(); updatePreview(false); });
 $("monitorText").addEventListener("input", () => { clearTimeout(typingT); typingT = setTimeout(() => updatePreview(false), 400); });
@@ -1519,7 +1664,7 @@ function errText(e){
     muted: "Admin sizni vaqtincha ovozsiz qilgan.", slow: "Biroz sekinroq yozing.", forbidden: "Faqat adminlar uchun.",
     stage_full: "Sahnada joy yo'q. Kimdir tushishini kuting.", room_full: "Ovozli xona to'lgan.", not_in_room: "Avval xonaga qo'shiling.",
     quota_exceeded: "Shahar to'ldi.", yard_none: "Yoningizda hovli uchun bo'sh joy qolmagan.", bad_link: "Havola noto'g'ri. Masalan: t.me/kanal yoki sayt.uz",
-    bad_spot: "Reklama faqat chorrahaga qo'yiladi.", banned: "Siz shahardan chetlatilgansiz.", image_big: "Rasm juda katta.", bad_image: "Rasm formati JPG yoki PNG bo'lsin.", bad_floors: "Qavat soni noto'g'ri.", spot_taken: "Bu chorrahada reklama bor.",
+    bad_spot: "Reklama faqat chorrahaga qo'yiladi.", bad_package: "Bunday muddat yo'q.", banned: "Siz shahardan chetlatilgansiz.", image_big: "Rasm juda katta.", bad_image: "Rasm formati JPG yoki PNG bo'lsin.", bad_floors: "Qavat soni noto'g'ri.", spot_taken: "Bu chorrahada reklama bor.",
   })[e && e.code] || "Xatolik. Internetni tekshirib qayta urinib ko'ring.";
 }
 $("buildBtn").onclick = async () => {
@@ -1544,6 +1689,7 @@ $("buildBtn").onclick = async () => {
 /* ================= Owner: crossroads billboards ================= */
 $("openBillboards").onclick = () => openBillboardManager();
 $("openScreens").onclick = () => openScreenManager();
+$("openAds").onclick = () => { $("card").hidden = true; openBalloonBooking(null); };
 $("openBalloons").onclick = () => openBalloonManager();
 function balloonForm(box, cur, onSave, onClear){
   let color = (cur && cur.color) || "#e84393";
@@ -1650,7 +1796,7 @@ function openBillboardManager(){
     const save = el("button", "go", "Chorrahaga qo'yish"); save.type = "button";
     save.onclick = async () => {
       if (!t.value.trim()) return toast("Yozuvni kiriting");
-      try { await API.call("/api/owner/billboard", {x: spot.x, z: spot.z, text: t.value, sub: sub.value, link: link.value}); closeModal(); closeSheets(); flyTo({x: spot.x, z: spot.z + 3, side: -1}, 22); toast("Reklama qo'yildi"); }
+      try { await API.call("/api/owner/billboard", {x: spot.x, z: spot.z, text: t.value, sub: sub.value, link: link.value}); closeModal(); closeSheets(); flyTo({x: spot.x, z: spot.z, side: -1}, 40); toast("Reklama qo'yildi"); }
       catch (e) { toast(errText(e)); }
     };
     const c = el("button", null, "Yopish"); c.type = "button"; c.onclick = closeModal;
@@ -1688,7 +1834,7 @@ function openBillboardManager(){
   $("cap").textContent = (CFG.plotCount || PLOTS.length).toLocaleString("ru-RU").replace(/,/g, " ");
   $("igLink").textContent = "@" + CFG.ownerIg; $("igLink").href = "https://instagram.com/" + CFG.ownerIg;
   if (!Object.keys(screens).length) renderScreens({});
-  if (!balloonAds.length) renderBalloons([]);
+  if (!balloonState.length) renderBalloons([]);
   renderControls(); renderVoice();
 })();
 </script>
