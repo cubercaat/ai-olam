@@ -159,7 +159,7 @@ async function onListen() {
   if (CFG.token && CFG.publicUrl) {
     try {
       await tg("setWebhook", { url: `${CFG.publicUrl}/tg/${HOOK_SECRET}`, allowed_updates: ["message", "callback_query", "pre_checkout_query"] });
-      await tg("setChatMenuButton", { menu_button: { type: "web_app", text: "Shahar", web_app: { url: CFG.publicUrl + "/" } } });
+      await tg("setChatMenuButton", { menu_button: { type: "web_app", text: "AI OLAM", web_app: { url: CFG.publicUrl + "/" } } });
       await tg("setMyCommands", { commands: [{ command: "start", description: "Bosh menyu" }] });
       console.log("Bot ulandi: webhook va menyu tugmasi o'rnatildi.");
     } catch (e) { console.error("Telegram sozlash xatosi:", e.message); }
