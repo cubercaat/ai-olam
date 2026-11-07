@@ -64,14 +64,18 @@ const routes = {
     const u = loginUser(req);
     if (!u) throw new city.Fail("auth");
     const token = hub.createSession(u);
-    return { token, me: { id: u.id, name: u.first_name, nick: city.userNick(u.id), admin: hub.isAdmin(u.id), owner: city.isOwner(u.id), banned: city.isBanned(u.id), mutedUntil: city.muteLeft(u.id) }, mine: city.ownedBy(u.id).map(city.publicBuilding) };
+    return { token, me: { id: u.id, name: u.first_name, nick: city.userNick(u.id), admin: hub.isAdmin(u.id), owner: city.isOwner(u.id), username: u.username || null, stars: city.starsOf(u.id), refReward: city.refReward(), refLink: bot.refLink(u.id), banned: city.isBanned(u.id), mutedUntil: city.muteLeft(u.id) }, mine: city.ownedBy(u.id).map(city.publicBuilding) };
   },
-  "POST /api/quote": (req, uid, body) => { const p = city.plan(uid, body); return { quote: p.quote }; },
+  "POST /api/quote": (req, uid, body) => { const p = city.plan(uid, body); return { quote: withCredit(uid, p.quote) }; },
   "POST /api/build": async (req, uid, body) => {
-    const p = city.plan(uid, body);
-    if (p.quote.stars === 0) return { status: "built", building: city.publicBuilding(city.apply(uid, p, false)) };
-    const { link } = await bot.createBuildingInvoice(uid, body, p);
-    return { status: "invoice", stars: p.quote.stars, link };
+    const p = city.plan(uid, body), q = withCredit(uid, p.quote);
+    if (q.pay === 0) {
+      const b = city.apply(uid, p, true);
+      if (q.credit) city.addStars(uid, -q.credit);
+      return { status: "built", building: city.publicBuilding(b), stars: city.starsOf(uid) };
+    }
+    const { link } = await bot.createBuildingInvoice(uid, body, p, q.credit);
+    return { status: "invoice", stars: q.pay, credit: q.credit, link };
   },
   "POST /api/chat": (req, uid, body) => { city.postChat(uid, body.text); return { ok: true }; },
   "POST /api/chat/delete": (req, uid, body) => { city.deleteChat(uid, body.id); return { ok: true }; },
@@ -91,6 +95,10 @@ const routes = {
   "POST /api/balloon/book": async (req, uid, body) => {
     const k = await city.bookBalloon(uid, body);
     if (k.status === "paid") return { status: "booked", booking: k };
+    if (k.stars > 0 && city.starsOf(uid) >= k.stars) {          // referral stars cover it
+      city.addStars(uid, -k.stars);
+      return { status: "booked", booking: city.confirmBalloon(k.id, "ref-stars"), fromCredit: true };
+    }
     const link = await bot.createBalloonInvoice(k);
     return { status: "invoice", stars: k.stars, link, booking: { id: k.id, balloon: k.balloon, start: k.start, end: k.end } };
   },
@@ -100,6 +108,11 @@ const routes = {
   "POST /api/owner/screen/delete": async (req, uid, body) => { await city.deleteScreen(uid, body.slot); return { ok: true }; },
   "POST /api/admin/mute": (req, uid, body) => ({ until: voice.mute(uid, +body.uid, Math.max(0, Math.min(10080, +body.minutes || 0))) }),
 };
+// Referral stars pay for as much of the price as they cover; the rest is a Telegram Stars invoice.
+function withCredit(uid, q) {
+  const credit = Math.min(city.starsOf(uid), q.stars);
+  return { ...q, credit, pay: q.stars - credit };
+}
 const PUBLIC_ROUTES = new Set(["GET /api/config", "GET /api/state", "POST /api/session"]);
 const ERR_CODES = { banned: 403, auth: 401, forbidden: 403, not_found: 404, taken: 409, slow: 429, muted: 403 };
 
@@ -161,6 +174,7 @@ async function onListen() {
       await tg("setWebhook", { url: `${CFG.publicUrl}/tg/${HOOK_SECRET}`, allowed_updates: ["message", "callback_query", "pre_checkout_query"] });
       await tg("setChatMenuButton", { menu_button: { type: "web_app", text: "AI OLAM", web_app: { url: CFG.publicUrl + "/" } } });
       await tg("setMyCommands", { commands: [{ command: "start", description: "Bosh menyu" }] });
+      await bot.init();
       console.log("Bot ulandi: webhook va menyu tugmasi o'rnatildi.");
     } catch (e) { console.error("Telegram sozlash xatosi:", e.message); }
   } else console.log("BOT_TOKEN yoki PUBLIC_URL yo'q: bot ulanmagan, faqat sayt ishlaydi.");

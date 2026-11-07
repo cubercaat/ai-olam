@@ -58,6 +58,10 @@ button{cursor:pointer}
 .inp input{flex:1;min-width:0;border:0;background:none;padding:12px 12px 12px 4px;outline:none}
 .inp input:disabled{color:var(--mute)}
 .inp.plain{padding-left:0}.inp.plain input{padding-left:12px}
+.inp .hi{font-size:10px;font-weight:800;letter-spacing:.04em;border-radius:6px;padding:3px 5px;margin-right:8px;color:#fff}
+.inp .hi.ig{background:linear-gradient(135deg,#f58529,#dd2a7b 55%,#8134af)}
+.inp .hi.tgi{background:#2aabee}
+.card .acts #cardTg{background:#2aabee;color:#fff}
 .mine{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
 .mine button{flex:none;border:1px solid var(--line);background:rgba(255,255,255,.03);border-radius:12px;padding:8px 12px;font-size:13.5px;font-weight:700;text-align:left;display:flex;flex-direction:column;gap:2px;max-width:200px}
 .mine button small{color:var(--mute);font-weight:500;font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -88,6 +92,8 @@ button{cursor:pointer}
 .follow input{margin-top:3px;accent-color:var(--gold);width:18px;height:18px;flex:none}
 .follow label{font-size:14px;line-height:1.45}
 .follow a{color:var(--gold);font-weight:700}
+.refbox{display:flex;flex-direction:column;gap:3px;text-decoration:none;color:var(--ink);background:linear-gradient(135deg,rgba(42,171,238,.16),rgba(47,179,176,.12));border:1px solid rgba(42,171,238,.4);border-radius:12px;padding:12px;font-size:13.5px}
+.refbox b{font-size:14px}.refbox span{color:var(--mute)}
 .build{background:var(--gold);color:#2a1a00;border:0;border-radius:14px;padding:14px;font-weight:800;font-size:16px;box-shadow:inset 0 -3px 0 #c28a1d}
 .build:disabled{opacity:.45;cursor:not-allowed}
 .msg{font-size:13.5px;min-height:1em;margin:0}
@@ -100,19 +106,39 @@ button{cursor:pointer}
 .sq-head{padding-block:12px 10px;display:flex;flex-direction:column;gap:10px}
 .pane{flex:1;display:flex;flex-direction:column;min-height:0}
 .chat-list{flex:1;overflow:auto;padding-block:4px}
-.chat-list ol{list-style:none;margin:0 auto;padding:0;display:flex;flex-direction:column;gap:8px}
-.m{display:flex;flex-direction:column;gap:2px;background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:12px 12px 12px 4px;padding:8px 11px;max-width:85%;align-self:flex-start}
-.m.mine{align-self:flex-end;background:rgba(47,179,176,.14);border-color:rgba(47,179,176,.35);border-radius:12px 12px 4px 12px}
-.m .who{font-size:12px;font-weight:800;color:var(--tile);display:flex;gap:8px;align-items:center}
+.chat-list{background:radial-gradient(ellipse at 50% 0%,rgba(47,179,176,.07),transparent 60%)}
+.chat-list ol{list-style:none;margin:0 auto;padding:0;display:flex;flex-direction:column;gap:2px}
+.m{display:flex;gap:8px;align-items:flex-end;max-width:88%;align-self:flex-start;margin-top:8px;animation:pop .18s ease-out}
+.m.cont{margin-top:0}
+.m.cont .av{visibility:hidden}
+.m.cont .who{display:none}
+@keyframes pop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.m .av{flex:none;width:34px;height:34px;border-radius:50%;border:0;padding:0;display:grid;place-items:center;font-weight:800;font-size:14px;color:#08201f;position:relative;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+.m .av i{position:absolute;right:-3px;bottom:-3px;font-style:normal;font-size:11px;background:var(--panel);border-radius:50%;width:17px;height:17px;display:grid;place-items:center;border:1px solid var(--line)}
+.m .bub{min-width:0;display:flex;flex-direction:column;gap:3px;background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.04));border:1px solid var(--line);border-radius:16px 16px 16px 5px;padding:7px 11px 6px;box-shadow:0 1px 0 rgba(0,0,0,.2)}
+.m.cont .bub{border-radius:5px 16px 16px 5px}
+.m.mine{align-self:flex-end;flex-direction:row-reverse}
+.m.mine .av{display:none}
+.m.mine .bub{background:linear-gradient(160deg,#2fb3b0,#1d8d8b);border-color:transparent;color:#04211f;border-radius:16px 16px 5px 16px}
+.m.mine.cont .bub{border-radius:16px 5px 5px 16px}
+.m.mine .who{display:none}
+.m.mine time{color:rgba(4,33,31,.7)!important}
+.m .who{font-size:12.5px;font-weight:800;color:var(--tile);display:flex;gap:6px;align-items:center;min-width:0}
 .m .who.adm{color:var(--gold)}
-.m .who time{color:var(--mute);font-weight:500;font-variant-numeric:tabular-nums}
-.m .who button{background:none;border:0;padding:0;color:inherit;font:inherit}
-.m p{margin:0;line-height:1.4;overflow-wrap:anywhere;-webkit-user-select:text;user-select:text}
+.m .who button{background:none;border:0;padding:0;color:inherit;font:inherit;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.m .who .tag{font-size:10px;font-weight:800;border-radius:6px;padding:1px 5px;background:rgba(242,181,68,.18);color:var(--gold)}
+.m .who .home{font-size:11px;font-weight:700;border:1px solid rgba(47,179,176,.45);border-radius:999px;padding:1px 7px;color:var(--tile);flex:none}
+.m p{margin:0;line-height:1.42;overflow-wrap:anywhere;-webkit-user-select:text;user-select:text;font-size:14.5px}
+.m .meta{display:flex;justify-content:flex-end;margin-top:-2px}
+.m time{color:var(--mute);font-size:10.5px;font-weight:600;font-variant-numeric:tabular-nums}
+.day{align-self:center;font-size:11.5px;color:var(--mute);background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:999px;padding:3px 10px;margin:12px 0 4px}
 .empty{color:var(--mute);text-align:center;padding:30px 0;font-size:14px}
 .composer{padding-block:10px calc(env(safe-area-inset-bottom,0px) + 12px);border-top:1px solid var(--line)}
-.composer form{display:flex;gap:8px}
-.composer input{flex:1;min-width:0;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:12px;padding:12px}
-.composer button{background:var(--tile);color:#08201f;border:0;border-radius:12px;padding:0 16px;font-weight:800}
+.composer form{display:flex;gap:8px;align-items:center;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:999px;padding:5px 5px 5px 16px}
+.composer form:focus-within{border-color:rgba(47,179,176,.6)}
+.composer input{flex:1;min-width:0;background:none;border:0;outline:none;padding:8px 0}
+.composer button{background:var(--tile);color:#08201f;border:0;border-radius:50%;width:42px;height:42px;flex:none;font-size:18px;font-weight:800;display:grid;place-items:center;box-shadow:0 4px 14px rgba(47,179,176,.35)}
+.composer button:disabled{opacity:.4}
 .mutebar{font-size:13px;color:var(--bad);text-align:center;padding-top:6px}
 
 .voice{flex:1;overflow:auto;padding-block:6px 10px}
@@ -182,11 +208,11 @@ button{cursor:pointer}
 <header class="top">
   <div class="brand"><h1>AI <b>Olam</b></h1><small>Obunachilar shahri</small></div>
   <div class="pills">
-    <div class="pill"><strong id="cnt">0</strong> / <span id="cap">10 200</span> joy</div>
+    <div class="pill"><strong id="cnt">0</strong> / <span id="cap">19 520</span> joy</div>
     <div class="pill" id="onlinePill" hidden><span class="live"></span><strong id="online">0</strong> online</div>
   </div>
   <form class="find" id="findForm">
-    <input id="findInput" placeholder="Nik yoki do'kon nomi" autocomplete="off" aria-label="Qidirish">
+    <input id="findInput" placeholder="Nik, username yoki do'kon nomi" autocomplete="off" aria-label="Qidirish">
     <button type="submit">Top</button>
   </form>
 </header>
@@ -202,7 +228,7 @@ button{cursor:pointer}
   <div class="dot" id="cardDot"></div>
   <div class="who"><b id="cardTitle"></b><small id="cardMeta"></small><em id="cardInfo" hidden></em><a class="ad" id="cardAd" href="#" target="_blank" rel="noopener nofollow" hidden></a></div>
   <div class="mod" id="cardMod" hidden style="flex-basis:100%"></div>
-  <div class="acts"><a id="cardLink" href="#" target="_blank" rel="noopener">Instagram</a><button type="button" id="cardClearAd" hidden>Reklamani o'chirish</button></div>
+  <div class="acts"><a id="cardLink" href="#" target="_blank" rel="noopener">Instagram</a><a id="cardTg" href="#" target="_blank" rel="noopener" hidden>Telegram</a><button type="button" id="cardClearAd" hidden>Reklamani o'chirish</button></div>
 </div>
 
 <!-- ============ BUILD ============ -->
@@ -221,8 +247,10 @@ button{cursor:pointer}
     <div class="field"><span class="lbl">Nima qurasiz?</span><div class="kinds" id="kinds"></div></div>
 
     <div class="field">
-      <span class="lbl">Instagram nikingiz</span>
-      <div class="inp"><span>@</span><input id="nick" maxlength="30" placeholder="masalan: aziz_2007" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+      <span class="lbl">Kim qurmoqda? <span style="text-transform:none;letter-spacing:0;font-weight:500">· bittasini yozsangiz yetarli</span></span>
+      <div class="inp"><span class="hi ig">IG</span><span>@</span><input id="nick" maxlength="30" placeholder="Instagram nik (ixtiyoriy)" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+      <div class="inp"><span class="hi tgi">TG</span><span>@</span><input id="tgUser" maxlength="32" placeholder="Telegram username (ixtiyoriy)" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+      <div class="note" id="handleNote">Uyingizda shu nik ko'rinadi, mehmonlar bosib sahifangizga o'tadi.</div>
     </div>
 
     <div class="field" id="bizFields" hidden>
@@ -260,6 +288,7 @@ button{cursor:pointer}
     <div class="field"><span class="lbl">Hovli bezagi</span><div class="chips" id="decors"></div></div>
 
     <div class="summary" id="summary"></div>
+    <a class="refbox" id="refBox" hidden target="_blank" rel="noopener"><b>👥 Do'stingizni taklif qiling</b><span id="refText"></span></a>
 
     <div class="follow" id="followBox">
       <input type="checkbox" id="followed">
@@ -285,7 +314,7 @@ button{cursor:pointer}
   <div class="pane" id="paneText">
     <div class="chat-list pad" id="chatList"><ol class="in" id="chatOl"></ol></div>
     <div class="composer pad"><div class="in">
-      <form id="chatForm"><input id="chatInput" maxlength="300" placeholder="Xabar yozing…" autocomplete="off"><button type="submit">Yuborish</button></form>
+      <form id="chatForm"><input id="chatInput" maxlength="300" placeholder="Xabar yozing…" autocomplete="off"><button type="submit" aria-label="Yuborish">➤</button></form>
       <div class="mutebar" id="muteBarText" hidden></div>
     </div></div>
   </div>
@@ -318,7 +347,7 @@ if (TG) { TG.ready(); TG.expand(); try { TG.setHeaderColor("#0f1424"); TG.setBac
 const haptic = t => { try { TG && TG.HapticFeedback.notificationOccurred(t); } catch (e) {} };
 
 let CFG = {
-  ownerIg: "zafarx", ownerContact: "@zafarx", defaultAd: {text: "CHORRAHA", sub: "Ilovani yuklab oling", link: ""}, balloonPrices: [{hours:1,stars:20},{hours:12,stars:100},{hours:24,stars:150}], maxFloors: 50, extraBuilding: 50, plotCount: 10200, maxBuildingsPerUser: 0, stageLimit: 6, yardPrice: 30, adMinFloors: 10,
+  ownerIg: "zafarx", ownerContact: "@zafarx", defaultAd: {text: "CHORRAHA", sub: "Ilovani yuklab oling", link: ""}, balloonPrices: [{hours:1,stars:20},{hours:12,stars:100},{hours:24,stars:150}], maxFloors: 50, extraBuilding: 50, plotCount: 19520, maxBuildingsPerUser: 0, stageLimit: 6, yardPrice: 30, adMinFloors: 10,
   floorTable: (() => { let t = 0; return Array.from({length:50}, (_, i) => { const f = i + 1, pr = f <= 1 ? 0 : f <= 5 ? 10 : 20; t += pr; return {floor:f, price:pr, total:t}; }); })(),
 };
 const YARD_ITEMS = [{id:"basseyn",name:"🏊 Basseyn"},{id:"favvora",name:"⛲ Favvora"},{id:"bog",name:"🌳 Bog'"},{id:"bolalar",name:"🛝 Bolalar maydonchasi"},{id:"shiypon",name:"⛺ Shiypon"},{id:"mashina",name:"🚗 Mashina"},{id:"gulzor",name:"🌷 Gulzor"},{id:"mangal",name:"🔥 Mangal"}];
@@ -351,12 +380,12 @@ renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
 const scene = new THREE.Scene();
 const hour = new Date().getHours();
 const NIGHT = hour >= 19 || hour < 6;
-scene.fog = new THREE.Fog(NIGHT ? "#10162b" : "#2a2f4a", 320, 2000);
+scene.fog = new THREE.Fog(NIGHT ? "#10162b" : "#2a2f4a", 360, 2600);
 const camera = new THREE.PerspectiveCamera(50, 1, 0.5, 7000);
 camera.position.set(90, 95, 135);
 const controls = new THREE.OrbitControls(camera, canvas);
 controls.enableDamping = true; controls.maxPolarAngle = Math.PI * 0.47;
-controls.minDistance = 8; controls.maxDistance = 2200; controls.screenSpacePanning = false;
+controls.minDistance = 8; controls.maxDistance = 2800; controls.screenSpacePanning = false;
 scene.add(new THREE.HemisphereLight(NIGHT ? "#7f9fe0" : "#b9d4ff", "#3a2a3a", NIGHT ? 0.55 : 0.85));
 const sun = new THREE.DirectionalLight(NIGHT ? "#8fa8ff" : "#ffd2a1", NIGHT ? 0.35 : 0.9);
 sun.position.set(-40, 60, 20); scene.add(sun);
@@ -539,7 +568,7 @@ function bizBase(g, b, opt){
   const W = opt.W || 4.2, D = opt.D || 3.8, GH = opt.GH || 2.2, wall = lambert(b.wall), roof = lambert(b.roof);
   box(g, W, GH, D, wall, 0, GH/2 + 0.25, 0);
   const gl = new THREE.Mesh(GEO.plane, basic(opt.glass || (NIGHT ? "#ffe8b0" : "#9fe6ff"))); gl.scale.set(W*0.8, GH*0.6, 1); gl.position.set(0, 1.15, D/2 + 0.01); g.add(gl);
-  const sign = signMesh(b.name || "@" + b.nick, opt.signColor || "#f2b544"); sign.position.set(0, GH + 0.75, D/2 + 0.03); g.add(sign);
+  const sign = signMesh(b.name || handle(b), opt.signColor || "#f2b544"); sign.position.set(0, GH + 0.75, D/2 + 0.03); g.add(sign);
   const up = b.floors - 1;
   if (up > 0) { box(g, W*0.92, up*FH, D*0.92, opt.upperMat || wall, 0, GH + 0.25 + up*FH/2, 0); windows(g, W, up, D*0.92, GH + 0.25); }
   box(g, W*0.96, 0.25, D*0.96, roof, 0, GH + 0.25 + up*FH + 0.12, 0);
@@ -593,7 +622,7 @@ function makeBuilding(b){
       for (let f = 0; f <= fl; f++) box(g, W + 0.06, 0.14, D + 0.06, wall, 0, 0.3 + f*FH, 0);
       if (NIGHT) for (let f = 0; f < fl; f++) if ((f * 7 + (b.plot||0)) % 3) { const m = new THREE.Mesh(GEO.plane, glowMat); m.scale.set(W*0.7, 0.6, 1); m.position.set(0, 1.0 + f*FH, D/2 + 0.02); g.add(m); }
       box(g, W*0.6, 0.6, D*0.6, roof, 0, H + 0.55, 0);
-      const s = signMesh(b.name || "@" + b.nick, "#9fd3ff"); s.position.set(0, 1.15, D/2 + 0.05); s.scale.set(3.2, 0.8, 1); g.add(s);
+      const s = signMesh(b.name || handle(b), "#9fd3ff"); s.position.set(0, 1.15, D/2 + 0.05); s.scale.set(3.2, 0.8, 1); g.add(s);
       break;
     }
     case "magazin": {
@@ -661,11 +690,11 @@ function flagTexture(b){
   const c = document.createElement("canvas"); c.width = 512; c.height = 208; const ctx = c.getContext("2d");
   ctx.fillStyle = b.roof || "#2fb3b0"; ctx.fillRect(0, 0, 512, 208);
   ctx.fillStyle = "rgba(0,0,0,.18)"; ctx.fillRect(0, 168, 512, 40);
-  const main = b.adText || b.name || "@" + b.nick;
+  const main = b.adText || b.name || handle(b);
   let fs = 72; ctx.font = `800 ${fs}px Manrope, sans-serif`;
   while (ctx.measureText(main).width > 470 && fs > 26) { fs -= 4; ctx.font = `800 ${fs}px Manrope, sans-serif`; }
   ctx.fillStyle = "#ffffff"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(main, 256, 88);
-  let sub = "@" + b.nick;
+  let sub = handle(b);
   if (b.adLink) { try { sub = new URL(b.adLink).host.replace(/^www\./, ""); } catch (e) {} }
   ctx.font = "700 28px Manrope, sans-serif"; ctx.fillStyle = "rgba(255,255,255,.92)"; ctx.fillText(sub, 256, 188);
   return new THREE.CanvasTexture(c);
@@ -765,8 +794,9 @@ function balloonTexture(ad, i){
     }
     return tex;
   }
-  ctx.fillStyle = ad ? "#ffffff" : "#141b33"; ctx.fillRect(0, 0, 768, 300);
-  ctx.fillStyle = ad ? ad.color : "#f2b544"; ctx.fillRect(0, 0, 768, 16); ctx.fillRect(0, 284, 768, 16);
+  if (!ad) return brandBalloonTexture();
+  ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, 768, 300);
+  ctx.fillStyle = ad.color; ctx.fillRect(0, 0, 768, 16); ctx.fillRect(0, 284, 768, 16);
   ctx.textAlign = "center"; ctx.textBaseline = "middle";
   const main = ad ? ad.text : "REKLAMA JOYI", sub = ad ? ad.sub : `1 soat ${priceFor(1)}⭐ · Mini App'da`;
   let fs = 110; ctx.font = `400 ${fs}px "Dela Gothic One", Impact, sans-serif`;
@@ -776,6 +806,45 @@ function balloonTexture(ad, i){
   tex.needsUpdate = true;
   return tex;
 }
+// Empty balloons and wall screens carry the AI OLAM brand until someone buys the spot.
+function drawBrand(ctx, W, H, opt){
+  const g = ctx.createLinearGradient(0, 0, W, H); g.addColorStop(0, "#0f1424"); g.addColorStop(.55, "#17244a"); g.addColorStop(1, "#0f3b45");
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  const glow = ctx.createRadialGradient(W * .5, H * .45, 10, W * .5, H * .45, Math.max(W, H) * .6); glow.addColorStop(0, "rgba(47,179,176,.35)"); glow.addColorStop(1, "rgba(47,179,176,0)");
+  ctx.fillStyle = glow; ctx.fillRect(0, 0, W, H);
+  // a small skyline
+  ctx.fillStyle = "rgba(47,179,176,.22)";
+  const n = 18; for (let i = 0; i < n; i++) { const w = W / n, h = H * (.12 + ((i * 37) % 23) / 100); ctx.fillRect(i * w + w * .12, H - h, w * .76, h); }
+  ctx.fillStyle = "#2fb3b0"; ctx.fillRect(0, 0, W, H * .04); ctx.fillStyle = "#f2b544"; ctx.fillRect(0, H * .96, W, H * .04);
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  const DISPLAY = `"Dela Gothic One", Impact, sans-serif`;
+  let fs = H * opt.big; ctx.font = `400 ${fs}px ${DISPLAY}`;
+  while (ctx.measureText("AI OLAM").width > W * .86 && fs > 20) { fs -= 4; ctx.font = `400 ${fs}px ${DISPLAY}`; }
+  const tw = ctx.measureText("AI OLAM").width, tw1 = ctx.measureText("AI ").width, x0 = W / 2 - tw / 2, y = H * opt.y;
+  ctx.textAlign = "left"; ctx.shadowColor = "rgba(47,179,176,.8)"; ctx.shadowBlur = fs * .25;
+  ctx.fillStyle = "#eef3f7"; ctx.fillText("AI ", x0, y); ctx.fillStyle = "#2fb3b0"; ctx.fillText("OLAM", x0 + tw1, y);
+  ctx.shadowBlur = 0; ctx.textAlign = "center";
+  let f2 = H * opt.small; ctx.font = `700 ${f2}px Manrope, sans-serif`;
+  while (ctx.measureText(opt.sub).width > W * .9 && f2 > 12) { f2 -= 2; ctx.font = `700 ${f2}px Manrope, sans-serif`; }
+  ctx.fillStyle = "#f2b544"; ctx.fillText(opt.sub, W / 2, H * opt.subY);
+  if (opt.foot) { ctx.font = `600 ${Math.round(f2 * .75)}px Manrope, sans-serif`; ctx.fillStyle = "#9aa8be"; ctx.fillText(opt.foot, W / 2, H * opt.footY); }
+}
+let brandBalloonTex = null;
+function brandBalloonTexture(){
+  if (brandBalloonTex) return brandBalloonTex;
+  const c = document.createElement("canvas"); c.width = 768; c.height = 300;
+  drawBrand(c.getContext("2d"), 768, 300, {big: .42, y: .4, small: .13, sub: `Reklama joyi · 1 soat ${priceFor(1)}⭐`, subY: .78});
+  return (brandBalloonTex = new THREE.CanvasTexture(c));
+}
+const brandScreenTex = new Map();
+function brandScreenTexture(def){
+  const key = Math.round(def.w) + "x" + Math.round(def.h);     // all screens of one wall share one picture
+  if (brandScreenTex.has(key)) return brandScreenTex.get(key);
+  const W = 1024, H = Math.round(W * def.h / def.w), c = document.createElement("canvas"); c.width = W; c.height = H;
+  drawBrand(c.getContext("2d"), W, H, {big: .3, y: .36, small: .075, sub: "Obunachilar shahri · uyingizni bepul quring", subY: .58, foot: "Reklama uchun: " + (CFG.ownerContact || "admin"), footY: .7});
+  const t = new THREE.CanvasTexture(c); t.userData = {shared: true}; brandScreenTex.set(key, t);
+  return t;
+}
 const priceFor = h => ((CFG.balloonPrices || []).find(p => p.hours === h) || {stars: "?"}).stars;
 // view: [{ad, paid, until, freeAt, queue}] from the server (older servers sent plain ads)
 function renderBalloons(view){
@@ -784,9 +853,9 @@ function renderBalloons(view){
   balloons.forEach((b, i) => {
     const ad = balloonAds[i] || null, key = ad ? (ad.updatedAt || "") + ad.text + (ad.sub || "") + ad.color + (ad.img || "") : "empty";
     if (b.key === key) return; b.key = key;
-    const col = ad ? ad.color : ["#e84393","#2fb3b0","#f2b544","#ff7a6b","#7d5ba6","#1d5fa8"][i % 6];
+    const col = ad ? ad.color : ["#2fb3b0","#f2b544","#1d7f80"][i % 3];
     b.env.material.color.set(col); b.neck.material.color.set(col);
-    if (b.banner.material.map) b.banner.material.map.dispose();
+    if (b.banner.material.map && b.banner.material.map !== brandBalloonTex) b.banner.material.map.dispose();
     b.banner.material.map = balloonTexture(ad, i); b.banner.material.needsUpdate = true;
   });
 }
@@ -804,8 +873,8 @@ function tickBalloons(now){
 const timeStr = t => new Date(t).toLocaleString("ru-RU", {day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"});
 function showBalloon(i){
   const v = balloonState[i] || {ad: null}, ad = v.ad;
-  $("cardMod").hidden = true; $("cardAd").hidden = true; $("cardClearAd").hidden = true;
-  $("cardTitle").textContent = ad ? ad.text : "Bo'sh havo shari";
+  $("cardMod").hidden = true; $("cardAd").hidden = true; $("cardClearAd").hidden = true; $("cardTg").hidden = true;
+  $("cardTitle").textContent = ad ? ad.text : "AI OLAM · bo'sh havo shari";
   $("cardMeta").textContent = `🎈 Havo shari ${i + 1}` + (v.paid ? ` · ${timeStr(v.until)} gacha band` : " · bo'sh") + (v.queue ? ` · navbatda ${v.queue} ta bron` : "");
   $("cardInfo").hidden = false; $("cardInfo").textContent = (ad && ad.sub) || `1 soat ${priceFor(1)}⭐, 12 soat ${priceFor(12)}⭐, 24 soat ${priceFor(24)}⭐`;
   $("cardDot").style.background = ad ? ad.color : "#3c4152"; $("cardDot").textContent = "🎈";
@@ -892,15 +961,7 @@ async function screenTexture(slot, sc){
   const fit = (txt, size, weight, family, maxW) => { let fs = size; ctx.font = `${weight} ${fs}px ${family}`; while (ctx.measureText(txt).width > maxW && fs > 24) { fs -= 4; ctx.font = `${weight} ${fs}px ${family}`; } return fs; };
   const DISPLAY = `"Dela Gothic One", Impact, sans-serif`, BODY = "Manrope, sans-serif";
   ctx.textAlign = "center"; ctx.textBaseline = "middle";
-  if (!sc) {
-    const g = ctx.createLinearGradient(0, 0, W, H); g.addColorStop(0, "#141b33"); g.addColorStop(1, "#1d2a4f");
-    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-    ctx.strokeStyle = "rgba(242,181,68,.55)"; ctx.setLineDash([26, 16]); ctx.lineWidth = 8; ctx.strokeRect(30, 30, W - 60, H - 60); ctx.setLineDash([]);
-    fit("REKLAMA JOYI", 150 * k, 400, DISPLAY, W - 120); ctx.fillStyle = "#f2b544"; ctx.fillText("REKLAMA JOYI", W/2, H * 0.4);
-    fit("Bo'sh · " + (CFG.ownerContact || ""), 64 * k, 700, BODY, W - 120); ctx.fillStyle = "#eef3f7"; ctx.fillText("Bo'sh · " + (CFG.ownerContact || ""), W/2, H * 0.62);
-    ctx.font = `600 ${Math.round(36 * k)}px ${BODY}`; ctx.fillStyle = "#9aa8be"; ctx.fillText("Ekran " + slot, W/2, H * 0.78);
-    return new THREE.CanvasTexture(c);
-  }
+  if (!sc) return brandScreenTexture(def);
   ctx.fillStyle = "#0b0f1d"; ctx.fillRect(0, 0, W, H);
   const im = sc.img ? await loadImage(sc.img) : null;
   if (im) { const r = Math.max(W / im.width, H / im.height), w = im.width * r, h = im.height * r; ctx.drawImage(im, (W - w)/2, (H - h)/2, w, h); }
@@ -922,14 +983,14 @@ async function renderScreens(map){
     if (m.userData.key === key) continue;
     m.userData.key = key;
     const tex = await screenTexture(sc.id, data);
-    if (m.material.map) m.material.map.dispose();
+    if (m.material.map && !(m.material.map.userData && m.material.map.userData.shared)) m.material.map.dispose();
     m.material.map = tex; m.material.needsUpdate = true;
   }
 }
 function showScreen(slotId){
   const slot = LAYOUT.SCREENS.find(x => x.id === slotId), sc = screens[slotId];
-  $("cardMod").hidden = true; $("cardAd").hidden = true; $("cardClearAd").hidden = true;
-  $("cardTitle").textContent = sc ? (sc.text || "Reklama") : "Bo'sh reklama joyi";
+  $("cardMod").hidden = true; $("cardAd").hidden = true; $("cardClearAd").hidden = true; $("cardTg").hidden = true;
+  $("cardTitle").textContent = sc ? (sc.text || "Reklama") : "AI OLAM · bo'sh reklama joyi";
   $("cardMeta").textContent = `🖥 Ekran ${slotId} · ${slot.side}`;
   $("cardInfo").hidden = false; $("cardInfo").textContent = sc ? (sc.sub || "") : `Shu ekranga reklama qo'yish uchun: ${CFG.ownerContact || "admin"}`;
   $("cardDot").style.background = sc ? sc.color : "#3c4152"; $("cardDot").textContent = "🖥";
@@ -1004,10 +1065,11 @@ function massHeight(b){
   if (b.kind === "uy" && b.style === "minora") return f*FH + 3.0;
   return f*FH + (b.kind === "uy" ? 1.6 : 0.6);
 }
-const labelText = b => (KIND[b.kind] ? KIND[b.kind].emoji + " " : "") + (b.name || "@" + b.nick);
+const handle = b => b.nick ? "@" + b.nick : b.tg ? "@" + b.tg : "@siz";
+const labelText = b => (KIND[b.kind] ? KIND[b.kind].emoji + " " : "") + (b.name || handle(b));
 
 /* ---- far buildings: one instanced mesh for all 10k ---- */
-const CAP = 10400;
+const CAP = 20000;
 const massBody = new THREE.InstancedMesh(GEO.box, new THREE.MeshLambertMaterial(), CAP);
 const massRoof = new THREE.InstancedMesh(GEO.box, new THREE.MeshLambertMaterial(), CAP);
 const massYard = new THREE.InstancedMesh(GEO.box, lambert("#4f8f4a"), CAP);
@@ -1071,7 +1133,7 @@ function refreshDetail(force){
 }
 function setBuildings(list){
   buildings = list.filter(b => b && b.id).sort((a, b) => (a.plot ?? 1e9) - (b.plot ?? 1e9));
-  byNick.clear(); for (const b of buildings) if (!byNick.has(b.nick)) byNick.set(b.nick, b);
+  byNick.clear(); for (const b of buildings) for (const h of [b.nick, b.tg]) if (h && !byNick.has(h)) byNick.set(h, b);
   if (me) mine = buildings.filter(b => mine.some(m => m.id === b.id) || (b.ownerUid != null && b.ownerUid === me.uid));
   $("cnt").textContent = buildings.length.toLocaleString("ru-RU").replace(/,/g, " ");
   if (wantedPlots() !== devPlots) buildRoads(wantedPlots());
@@ -1198,7 +1260,7 @@ function punishDialog(b, action){
   const titles = {shrink: "✂️ Binoni qisqartirish", demolish: "💥 Binoni buzib tashlash", ban: "⛔ Egasini ban qilish"};
   const notes = {shrink: "Qavatlar kamayadi. To'langan Stars qaytarilmaydi.", demolish: "Bino butunlay o'chadi, joyi bo'shaydi.", ban: "Egasining hamma binolari buziladi, chatda yoza olmaydi va bino qura olmaydi."};
   openModal(box => {
-    box.append(el("h3", null, titles[action]), el("p", null, (b.name || "@" + b.nick) + " · " + notes[action]));
+    box.append(el("h3", null, titles[action]), el("p", null, (b.name || handle(b)) + " · " + notes[action]));
     let floorsIn = null;
     if (action === "shrink") { const w = el("div", "inp plain"); floorsIn = el("input"); floorsIn.type = "number"; floorsIn.min = 1; floorsIn.max = b.floors - 1; floorsIn.value = Math.max(1, Math.min(b.floors - 1, 5)); floorsIn.placeholder = "Necha qavat qolsin"; w.append(floorsIn); box.append(el("p", null, "Necha qavat qolsin? (hozir " + b.floors + ")"), w); }
     const rw = el("div", "inp plain"), reason = el("input"); reason.placeholder = "Sabab (egasiga botda yuboriladi): 18+ reklama, so'kinish…"; reason.maxLength = 120; rw.append(reason); box.append(rw);
@@ -1211,7 +1273,7 @@ function punishDialog(b, action){
 }
 function showDefaultAd(i){
   const spot = ROUNDABOUTS[i], ad = CFG.defaultAd || {}; if (!spot) return;
-  $("cardMod").hidden = true; $("cardAd").hidden = true; $("cardClearAd").hidden = true;
+  $("cardMod").hidden = true; $("cardAd").hidden = true; $("cardClearAd").hidden = true; $("cardTg").hidden = true;
   $("cardTitle").textContent = ad.text; $("cardMeta").textContent = "📢 " + streetName(spot.s) + " chorrahasi";
   $("cardInfo").hidden = !ad.sub; $("cardInfo").textContent = ad.sub || "";
   $("cardDot").style.background = "#2fb3b0"; $("cardDot").textContent = "📢";
@@ -1219,7 +1281,7 @@ function showDefaultAd(i){
   $("card").hidden = false; flyTo({x: spot.x, z: spot.z, side: -1}, 40);
 }
 function showBillboard(id){
-  $("cardMod").hidden = true;
+  $("cardMod").hidden = true; $("cardTg").hidden = true;
   const bb = billboards.find(x => x.id === id); if (!bb) return;
   $("cardTitle").textContent = bb.text; $("cardMeta").textContent = "📢 Reklama · " + streetName(Math.round(bb.z / STREET_GAP)) + " chorrahasi";
   $("cardInfo").hidden = !bb.sub; $("cardInfo").textContent = bb.sub || "";
@@ -1232,11 +1294,14 @@ function showCard(id){
   $("cardLink").hidden = false; $("cardMod").hidden = true;
   const i = buildings.findIndex(b => b.id === id); if (i < 0) return;
   const b = buildings[i], p = plotOf(b, i), k = KIND[b.kind] || KIND.uy;
-  $("cardTitle").textContent = b.name || "@" + b.nick;
-  $("cardMeta").textContent = (k.biz ? k.name + " · @" + b.nick : (b.kind === "uy" ? (STYLES.find(s => s.id === b.style) || STYLES[1]).name : k.name)) + " · " + b.floors + " qavat · " + address(p);
+  $("cardTitle").textContent = b.name || handle(b);
+  $("cardMeta").textContent = (k.biz ? k.name + " · " + handle(b) : (b.kind === "uy" ? (STYLES.find(s => s.id === b.style) || STYLES[1]).name : k.name)) + " · " + b.floors + " qavat · " + address(p);
   $("cardInfo").hidden = !b.info; $("cardInfo").textContent = b.info || "";
   $("cardDot").style.background = b.roof; $("cardDot").textContent = k.emoji;
-  $("cardLink").href = "https://instagram.com/" + encodeURIComponent(b.nick); $("cardLink").textContent = "Instagram";
+  $("cardLink").hidden = !(b.nick || b.tg);
+  if (b.nick) { $("cardLink").href = "https://instagram.com/" + encodeURIComponent(b.nick); $("cardLink").textContent = "Instagram"; }
+  else if (b.tg) { $("cardLink").href = "https://t.me/" + encodeURIComponent(b.tg); $("cardLink").textContent = "Telegram"; }
+  $("cardTg").hidden = !(b.nick && b.tg); if (b.tg) $("cardTg").href = "https://t.me/" + encodeURIComponent(b.tg);
   $("cardAd").hidden = !b.adText; $("cardAd").textContent = b.adText ? "🚩 " + b.adText + (b.adLink ? " →" : "") : "";
   if (b.adLink) $("cardAd").href = b.adLink; else $("cardAd").removeAttribute("href");
   $("cardClearAd").hidden = !(me && me.admin && b.adText && !mine.some(m => m.id === b.id));
@@ -1247,7 +1312,7 @@ function showCard(id){
 $("findForm").addEventListener("submit", e => {
   e.preventDefault();
   const q = $("findInput").value.trim().toLowerCase().replace(/^@/, ""); if (!q) return;
-  const b = buildings.find(x => x.nick === q) || buildings.find(x => x.nick.includes(q) || (x.name || "").toLowerCase().includes(q));
+  const b = buildings.find(x => x.nick === q || x.tg === q) || buildings.find(x => (x.nick || "").includes(q) || (x.tg || "").includes(q) || (x.name || "").toLowerCase().includes(q));
   if (b) return showCard(b.id);
   toast("Bunday nik yoki nom topilmadi");
 });
@@ -1290,6 +1355,7 @@ const Server = {
     es.addEventListener("balloons", e => h.balloons(JSON.parse(e.data)));
     es.addEventListener("building_del", e => h.buildingDel(JSON.parse(e.data).id));
     es.addEventListener("chat_purge", e => h.chatPurge(JSON.parse(e.data).uid));
+    es.addEventListener("stars", e => h.stars(JSON.parse(e.data).n));
   },
   async build(body){
     const j = await this.call("/api/build", body);
@@ -1304,7 +1370,7 @@ const Server = {
   async bookBalloon(body){
     if (!session) throw {code: "auth"};
     const j = await this.call("/api/balloon/book", body);
-    if (j.status === "booked") return {paid: false};
+    if (j.status === "booked") return {paid: !!j.fromCredit};
     if (!j.link) throw {code: "no_bot"};
     if (!TG) throw {code: "need_tg"};
     const status = await new Promise(res => TG.openInvoice(j.link, res));
@@ -1335,8 +1401,8 @@ const Claude = {
   },
   async build(body){
     const isNew = !body.id;
-    if (quoteNow().stars > 0) throw {code: "pay_demo"};
-    const taken = buildings.find(b => b.nick === body.nick && b.ownerUid && b.ownerUid !== me.uid);
+    if (quoteNow().pay > 0) throw {code: "pay_demo"};
+    const taken = buildings.find(b => body.nick && b.nick === body.nick && b.ownerUid && b.ownerUid !== me.uid);
     if (taken) throw {code: "taken"};
     const old = body.id && mine.find(b => b.id === body.id);
     const plot = old ? old.plot : nextFreePlot();
@@ -1346,7 +1412,8 @@ const Claude = {
     return {building: doc};
   },
   async chat(text){
-    await this.db.collection("chat").add({id: Math.random().toString(36).slice(2), name: me && me.nick ? "@" + me.nick : "Mehmon", nick: me && me.nick, text, ts: Date.now()});
+    const home = mine[0];
+    await this.db.collection("chat").add({id: Math.random().toString(36).slice(2), uid: me && me.uid, name: home ? handle(home) : "Mehmon", nick: home ? (home.nick || home.tg) : null, home: home ? home.id : null, text, ts: Date.now()});
   },
   async deleteChat(){},
   async bookBalloon(){ throw {code: "pay_demo"}; },
@@ -1357,22 +1424,45 @@ let API = null;
 let unread = 0;
 const seen = new Set();
 const fmtTime = ts => new Date(ts).toLocaleTimeString("uz-UZ", {hour:"2-digit", minute:"2-digit"});
+const dayStr = ts => { const d = new Date(ts), t = new Date(); if (d.toDateString() === t.toDateString()) return "Bugun"; t.setDate(t.getDate() - 1); if (d.toDateString() === t.toDateString()) return "Kecha"; return d.toLocaleDateString("ru-RU", {day: "2-digit", month: "2-digit"}); };
+const isMine = m => !!(me && ((m.uid && m.uid === me.id) || (!m.uid && me.nick && m.nick === me.nick)));
+const homeOf = p => (p.home && buildings.find(b => b.id === p.home)) || (p.nick && byNick.get(p.nick)) || null;
+let lastMsg = null;
 function addMsg(m, live){
   const key = m && (m.id || m.ts + m.text);
   if (!m || !m.text || seen.has(key)) return; seen.add(key);
   const ol = $("chatOl"); ol.querySelector(".empty")?.remove();
-  const li = el("li", "m" + (me && me.nick && m.nick === me.nick ? " mine" : "")); li.dataset.id = m.id || ""; li.dataset.uid = m.uid || "";
-  const who = el("div", "who" + (m.admin ? " adm" : ""));
-  const nameBtn = el("button", null, (m.admin ? "⭐ " : "") + (m.name || "Mehmon")); nameBtn.type = "button";
-  nameBtn.onclick = () => personActions({uid: m.uid, name: m.name, nick: m.nick, msgId: m.id});
-  who.append(nameBtn, el("time", null, fmtTime(m.ts)));
-  li.append(who, el("p", null, m.text)); ol.append(li);
+  if (!lastMsg || dayStr(lastMsg.ts) !== dayStr(m.ts)) { ol.append(el("li", "day", dayStr(m.ts))); lastMsg = null; }
+  const cont = !!(lastMsg && lastMsg.uid === m.uid && (m.uid || lastMsg.name === m.name) && m.ts - lastMsg.ts < 5 * 60e3);
+  lastMsg = m;
+  const li = el("li", "m" + (isMine(m) ? " mine" : "") + (cont ? " cont" : "")); li.dataset.id = m.id || ""; li.dataset.uid = m.uid || "";
+  const person = {uid: m.uid, name: m.name, nick: m.nick, home: m.home, msgId: m.id};
+  const av = el("button", "av", (m.name || "?").replace("@", "").slice(0, 1).toUpperCase()); av.type = "button";
+  av.style.background = AVA[Math.abs(hashStr(m.uid ? String(m.uid) : m.name || "")) % AVA.length];
+  if (homeOf(person)) av.append(el("i", null, "🏠"));
+  av.setAttribute("aria-label", (m.name || "Mehmon") + " uyini ko'rish");
+  av.onclick = () => showHomeOf(person);
+  const bub = el("div", "bub"), who = el("div", "who" + (m.admin ? " adm" : ""));
+  const nameBtn = el("button", null, m.name || "Mehmon"); nameBtn.type = "button";
+  nameBtn.onclick = () => personActions(person);
+  who.append(nameBtn);
+  if (m.owner) who.append(el("span", "tag", "👑 ega")); else if (m.admin) who.append(el("span", "tag", "admin"));
+  if (homeOf(person) && !isMine(m)) { const h = el("button", "home", "🏠 uyi"); h.type = "button"; h.onclick = () => showHomeOf(person); who.append(h); }
+  const meta = el("div", "meta"); meta.append(el("time", null, fmtTime(m.ts)));
+  bub.append(who, el("p", null, m.text), meta);
+  li.append(av, bub); ol.append(li);
   while (ol.children.length > 150) ol.firstChild.remove();
   const list = $("chatList"); list.scrollTop = list.scrollHeight;
   if (live) {
     if (m.nick) bubbleAt(m.nick, m.text);
     if ($("squareSheet").hidden || $("paneText").hidden) { unread++; $("unread").textContent = unread > 99 ? "99+" : unread; $("unread").hidden = false; }
   }
+}
+function hashStr(t){ let h = 0; for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return h; }
+function showHomeOf(p){
+  const b = homeOf(p);
+  if (!b) return toast((p.name || "Bu odam") + " hali uy qurmagan");
+  closeSheets(); showCard(b.id);
 }
 function removeMsg(id){ document.querySelector(`#chatOl li[data-id="${CSS.escape(id)}"]`)?.remove(); }
 function chatEmpty(){ if (!$("chatOl").children.length) $("chatOl").append(el("li", "empty", "Hali hech kim yozmadi. Birinchi bo'lib salom bering!")); }
@@ -1388,9 +1478,9 @@ function openModal(build){ const box = $("modalBox"); box.innerHTML = ""; build(
 function closeModal(){ $("modal").hidden = true; }
 $("modal").addEventListener("click", e => { if (e.target === $("modal")) closeModal(); });
 function personActions(p){
-  const b = p.nick && byNick.get(p.nick);
+  const b = homeOf(p);
   const isAdm = me && me.admin && p.uid && p.uid !== me.id;
-  if (!isAdm) { if (b) { closeSheets(); showCard(b.id); } return; }
+  if (!isAdm) return showHomeOf(p);
   openModal(box => {
     box.append(el("h3", null, p.name || "Foydalanuvchi"), el("p", null, "Admin amallari · id " + p.uid));
     const grid = el("div", "grid");
@@ -1547,7 +1637,7 @@ function personEl(p, small){
   b.append(a, el("span", null, (me && p.uid === me.id ? "Siz" : p.name)));
   if (p.admin) b.append(el("em", null, "admin"));
   else if (p.hand) b.append(el("em", null, "so'z so'radi"));
-  b.onclick = () => personActions({uid: p.uid, name: p.name, nick: p.nick});
+  b.onclick = () => personActions({uid: p.uid, name: p.name, nick: p.nick, home: p.home});
   return b;
 }
 function renderVoice(){
@@ -1594,12 +1684,13 @@ function nextFreePlot(){ const o = occupiedPlots(); let i = 0; while (o.has(i) &
 function draftPlot(){ const ed = editingBuilding(); return ed ? ed.plot : nextFreePlot(); }
 function yardSpotFor(plot){ const o = occupiedPlots(); return LAYOUT.neighbors(plot).find(n => !o.has(n)); }
 function quoteNow(){
-  if (isOwnerMe()) return {floorsCost:0, buildingFee:0, yardFee:0, stars:0, owner:true};
+  if (isOwnerMe()) return {floorsCost:0, buildingFee:0, yardFee:0, stars:0, credit:0, pay:0, owner:true};
   const floorsCost = Math.max(0, total(draft.floors) - total(unlockedNow()));
   const buildingFee = !draft.id && mine.length >= 1 ? CFG.extraBuilding : 0;
   const ed = editingBuilding();
   const yardFee = draft.yard && !(ed && ed.yard) ? CFG.yardPrice : 0;
-  return {floorsCost, buildingFee, yardFee, stars: floorsCost + buildingFee + yardFee};
+  const stars = floorsCost + buildingFee + yardFee, credit = Math.min((me && me.stars) || 0, stars);
+  return {floorsCost, buildingFee, yardFee, stars, credit, pay: stars - credit};
 }
 function chipRow(container, items, isOn, onTap){
   container.replaceChildren(...items.map(it => { const b = el("button", "chip", it.name); b.type = "button"; b.setAttribute("aria-pressed", isOn(it.id)); b.onclick = () => { onTap(it.id); renderControls(); updatePreview(false); }; return b; }));
@@ -1613,17 +1704,18 @@ function renderMine(){
   const list = $("mineList"); list.replaceChildren();
   const nb = el("button"); nb.type = "button"; nb.setAttribute("aria-pressed", !draft.id);
   nb.append(el("span", null, "＋ Yangi bino"), el("small", null, isOwnerMe() ? "bepul" : limitReached() ? "limit" : mine.length ? `+${CFG.extraBuilding} ⭐` : "bepul"));
-  nb.onclick = () => { Object.assign(draft, {id:null, floors:1, yard:false, yardItems:[]}); for (const id of ["bizName","bizInfo","adText","adLink","monitorText"]) $(id).value = ""; renderControls(); updatePreview(true); };
+  nb.onclick = () => { tgTouched = false; Object.assign(draft, {id:null, floors:1, yard:false, yardItems:[]}); for (const id of ["bizName","bizInfo","adText","adLink","monitorText"]) $(id).value = ""; renderControls(); updatePreview(true); };
   list.append(nb);
   for (const b of mine) {
     const x = el("button"); x.type = "button"; x.setAttribute("aria-pressed", draft.id === b.id);
     const i = buildings.findIndex(y => y.id === b.id);
-    x.append(el("span", null, (KIND[b.kind] || KIND.uy).emoji + " " + (b.name || "@" + b.nick)), el("small", null, (i >= 0 ? address(plotOf(b, i)) : "") + ` · ${b.floors} qavat`));
+    x.append(el("span", null, (KIND[b.kind] || KIND.uy).emoji + " " + (b.name || handle(b))), el("small", null, (i >= 0 ? address(plotOf(b, i)) : "") + ` · ${b.floors} qavat`));
     x.onclick = () => selectMine(b);
     list.append(x);
   }
 }
 function selectMine(b){
+  tgTouched = false;
   Object.assign(draft, {id:b.id, kind:b.kind, style:b.style || "kulba", wall:b.wall, roof:b.roof, floors:b.floors, decor:[...(b.decor || [])], yard:!!b.yard, yardItems:[...((b.yard && b.yard.items) || [])]});
   $("bizName").value = b.name || ""; $("bizInfo").value = b.info || ""; $("adText").value = b.adText || ""; $("adLink").value = b.adLink || ""; $("monitorText").value = b.monitorText || "";
   renderControls(); updatePreview(true);
@@ -1665,24 +1757,39 @@ function renderControls(){
     row(draft.id && un > 1 ? `Qavatlar: ${draft.floors} (${un} tasi to'langan)` : `Qavatlar: ${draft.floors}`, stars(q.floorsCost));
     if (draft.yard && !hasYard) row("Hovli", stars(q.yardFee));
   }
-  row("Jami", stars(q.stars), "tot");
+  if (q.credit) row(`👥 Referal balansdan (${me.stars} ⭐ bor)`, "−" + q.credit + " ⭐");
+  row(q.credit ? "To'lanadi" : "Jami", stars(q.pay), "tot");
   $("buildTitle").textContent = draft.id ? "Binoni o'zgartirish" : (mine.length ? "Yana bino qurish" : "Shaharda joy oling");
   $("followBox").hidden = owner || !!mine.length;
-  if (me && me.nick && !owner) { $("nick").value = me.nick; $("nick").disabled = true; }
-  else { $("nick").disabled = false; if (owner && !$("nick").value && me.nick) $("nick").value = me.nick; }
+  if (me && me.nick && !owner && mine.length) { $("nick").value = me.nick; $("nick").disabled = true; }
+  else { $("nick").disabled = false; if (me && me.nick && !$("nick").value) $("nick").value = me.nick; }
+  const ed2 = editingBuilding();
+  if (!tgTouched) $("tgUser").value = ed2 ? (ed2.tg || "") : ((me && me.username) || "");
+  const rb = $("refBox"), link = me && me.refLink;
+  rb.hidden = !link || !(me.refReward > 0);
+  if (!rb.hidden) { rb.href = "https://t.me/share/url?url=" + encodeURIComponent(link) + "&text=" + encodeURIComponent("AI Olam shahrida o'zingizga bepul uy quring! 🏙"); $("refText").textContent = `Do'stingiz havolangiz orqali kirib uy qursa, sizga ${me.refReward} ⭐. Stars bilan qavat qo'shasiz. Referal balans: ${me.stars || 0} ⭐`; }
   renderMine(); validate();
 }
-const currentNick = () => $("nick").value.trim().toLowerCase().replace(/^@/, "");
+const currentNick = () => $("nick").value.trim().toLowerCase().replace(/^@/, "").replace(/^(https?:\/\/)?(www\.)?instagram\.com\//, "").replace(/\/.*$/, "");
+const currentTg = () => $("tgUser").value.trim().toLowerCase().replace(/^@/, "").replace(/^(https?:\/\/)?t\.me\//, "");
+const TG_RE = /^[a-z][a-z0-9_]{3,31}$/;
+let tgTouched = false;
 function validate(){
-  const nick = currentNick(), ok = NICK_RE.test(nick), k = KIND[draft.kind];
+  const nick = currentNick(), tgu = currentTg(), k = KIND[draft.kind];
+  const nickOk = !nick || NICK_RE.test(nick), tgOk = !tgu || TG_RE.test(tgu);
+  const ok = (nick || tgu) && nickOk && tgOk;
   const bizOk = !k.biz || $("bizName").value.trim().length > 0;
   const followOk = isOwnerMe() || mine.length > 0 || $("followed").checked;
   const limit = !draft.id && limitReached();
   $("buildBtn").disabled = !(ok && bizOk && followOk) || limit;
   const q = quoteNow();
-  $("buildBtn").textContent = limit ? `Eng ko'pi ${CFG.maxBuildingsPerUser} ta bino` : q.stars > 0 ? `${q.stars} ⭐ to'lab ${draft.id ? "saqlash" : "qurish"}` : (draft.id ? "Saqlash" : (isOwnerMe() ? "Qurish" : "Bepul qurish"));
+  $("buildBtn").textContent = limit ? `Eng ko'pi ${CFG.maxBuildingsPerUser} ta bino` : q.pay > 0 ? `${q.pay} ⭐ to'lab ${draft.id ? "saqlash" : "qurish"}` : q.credit > 0 ? `Referal ⭐ bilan ${draft.id ? "saqlash" : "qurish"}` : (draft.id ? "Saqlash" : (isOwnerMe() ? "Qurish" : "Bepul qurish"));
   const msg = $("msg");
-  if (nick && !ok) { msg.className = "msg err"; msg.textContent = "Nik faqat lotin harflari, raqam, nuqta va _ dan iborat bo'ladi."; }
+  const own = ((me && me.username) || "").toLowerCase();
+  if (!nickOk) { msg.className = "msg err"; msg.textContent = "Instagram nik faqat lotin harflari, raqam, nuqta va _ dan iborat bo'ladi."; }
+  else if (!tgOk) { msg.className = "msg err"; msg.textContent = "Telegram username 5–32 belgi: lotin harflari, raqam va _."; }
+  else if (tgu && own && tgu !== own && !isOwnerMe()) { msg.className = "msg err"; msg.textContent = `Faqat o'zingizning username: @${own}`; }
+  else if (!nick && !tgu) { msg.className = "msg err"; msg.textContent = "Instagram nik yoki Telegram username'dan bittasini yozing."; }
   else if (msg.classList.contains("err")) msg.textContent = "";
 }
 let previewYard = null;
@@ -1693,7 +1800,7 @@ function updatePreview(move){
   if ($("buildSheet").hidden) { refreshMass(); return; }
   const ed = editingBuilding(), plotIdx = draftPlot(), plot = plotAt(plotIdx);
   if (ed) { editing = ed; if (detailed.has(ed.id)) setDetailVisible(detailed.get(ed.id), false); }
-  const b = {...draft, nick: currentNick() || "siz", name: $("bizName").value.trim() || (KIND[draft.kind].biz ? KIND[draft.kind].name : ""), adText: $("adText").value.trim(), monitorText: $("monitorText").value.trim(), adLink: "", plot: plotIdx};
+  const b = {...draft, nick: currentNick() || null, tg: currentTg() || null, name: $("bizName").value.trim() || (KIND[draft.kind].biz ? KIND[draft.kind].name : ""), adText: $("adText").value.trim(), monitorText: $("monitorText").value.trim(), adLink: "", plot: plotIdx};
   preview = makeBuilding(b);
   preview.scale.setScalar(BS); preview.position.set(plot.x, 0, plot.z); preview.rotation.y = plot.side > 0 ? Math.PI : 0;
   const lab = textSprite(labelText(b), {bg:"rgba(242,181,68,.95)", fg:"#2a1a00"}); lab.position.set(0, massHeight(b) + (b.floors >= CFG.adMinFloors ? 7 : 1.2), 0); preview.add(lab);
@@ -1710,6 +1817,7 @@ $("monitorText").addEventListener("input", () => { clearTimeout(typingT); typing
 $("adText").addEventListener("input", () => { clearTimeout(typingT); typingT = setTimeout(() => updatePreview(false), 400); });
 let typingT;
 $("nick").addEventListener("input", () => { validate(); clearTimeout(typingT); typingT = setTimeout(() => updatePreview(false), 300); });
+$("tgUser").addEventListener("input", () => { tgTouched = true; validate(); clearTimeout(typingT); typingT = setTimeout(() => updatePreview(false), 300); });
 $("bizName").addEventListener("input", () => { validate(); clearTimeout(typingT); typingT = setTimeout(() => updatePreview(false), 400); });
 $("followed").addEventListener("change", validate);
 $("floors").addEventListener("input", e => { draft.floors = +e.target.value; renderControls(); updatePreview(false); });
@@ -1731,7 +1839,9 @@ $("openSquare").onclick = () => { $("card").hidden = true; $("nav").hidden = tru
 
 function errText(e){
   return ({
-    taken: "Bu Instagram nik boshqa odamga tegishli.", nick_locked: `Siz @${e.nick} nik bilan ro'yxatdan o'tgansiz.`,
+    taken: "Bu Instagram nik boshqa odamga tegishli.", taken_tg: "Bu Telegram username boshqa binoda turibdi.",
+    need_handle: "Instagram nik yoki Telegram username'dan bittasini yozing.", bad_tg: "Telegram username noto'g'ri yozilgan.",
+    tg_not_yours: e && e.own ? `Faqat o'zingizning username'ingizni yozing: @${e.own}` : "Telegram'da username'ingiz yo'q. Instagram nikni yozing.", nick_locked: `Siz @${e.nick} nik bilan ro'yxatdan o'tgansiz.`,
     bad_nick: "Nik noto'g'ri yozilgan.", need_name: "Nomini yozing.", limit: "Bitta odamga eng ko'pi " + CFG.maxBuildingsPerUser + " ta bino.",
     city_full: "Shaharda bo'sh joy qolmadi.", auth: "Buning uchun shaharni Telegram bot orqali oching.",
     need_tg: "To'lov faqat Telegram ichida ishlaydi. Botdagi \"Shahar\" tugmasini bosing.", no_bot: "Bot hali ulanmagan.",
@@ -1746,15 +1856,16 @@ function errText(e){
 $("buildBtn").onclick = async () => {
   validate(); if ($("buildBtn").disabled || !API) return;
   const nick = currentNick(), msg = $("msg"), q = quoteNow();
-  const body = {id: draft.id || undefined, nick, kind: draft.kind, style: draft.kind === "uy" ? draft.style : null, wall: draft.wall, roof: draft.roof, floors: draft.floors, decor: [...draft.decor]};
+  const body = {id: draft.id || undefined, nick, tg: currentTg(), kind: draft.kind, style: draft.kind === "uy" ? draft.style : null, wall: draft.wall, roof: draft.roof, floors: draft.floors, decor: [...draft.decor]};
   if (KIND[draft.kind].biz) { body.name = $("bizName").value.trim().slice(0, 24); body.info = $("bizInfo").value.trim().slice(0, 140); }
   if (draft.yard) { body.yard = true; body.yardItems = [...draft.yardItems]; }
   if (draft.floors >= CFG.adMinFloors) { body.adText = $("adText").value.trim().slice(0, 40); body.adLink = $("adLink").value.trim().slice(0, 200); }
   if (draft.floors >= (CFG.monitorMinFloors || 20)) body.monitorText = $("monitorText").value.trim().slice(0, 40);
-  $("buildBtn").disabled = true; msg.className = "msg"; msg.textContent = q.stars > 0 ? "To'lov oynasi ochilmoqda…" : "Qurilmoqda…";
+  $("buildBtn").disabled = true; msg.className = "msg"; msg.textContent = q.pay > 0 ? "To'lov oynasi ochilmoqda…" : "Qurilmoqda…";
   try {
     const r = await API.build(body);
-    if (me) me.nick = nick;
+    if (me && nick) me.nick = nick;
+    if (me && r.stars != null) me.stars = r.stars;
     if (r.building) { if (!mine.some(m => m.id === r.building.id)) mine.push(r.building); else mine = mine.map(m => m.id === r.building.id ? r.building : m); upsertBuilding(r.building); }
     msg.className = "msg ok"; msg.textContent = r.paid ? "To'lov qabul qilindi! Binongiz bir zumda ko'tariladi." : "Tayyor! Binongiz shaharda turibdi.";
     haptic("success");
@@ -1894,7 +2005,7 @@ function openBillboardManager(){
     buildingDel: id => { mine = mine.filter(m => m.id !== id); if (draft.id === id) draft.id = null; const v = detailed.get(id); if (v) { dropDetail(v); detailed.delete(id); } setBuildings(buildings.filter(b => b.id !== id)); renderMine(); },
     chatPurge: uid => { document.querySelectorAll("#chatOl li").forEach(li => { if (li.dataset.uid === String(uid)) li.remove(); }); },
     building: b => { if (mine.some(m => m.id === b.id)) mine = mine.map(m => m.id === b.id ? b : m); upsertBuilding(b); },
-    mineAdd: b => { if (!mine.some(m => m.id === b.id)) mine.push(b); else mine = mine.map(m => m.id === b.id ? b : m); if (me) me.nick = b.nick; $("openBuild").textContent = "🛠 Binolarim"; upsertBuilding(b); renderMine(); },
+    mineAdd: b => { if (!mine.some(m => m.id === b.id)) mine.push(b); else mine = mine.map(m => m.id === b.id ? b : m); if (me && b.nick) me.nick = b.nick; $("openBuild").textContent = "🛠 Binolarim"; upsertBuilding(b); renderMine(); },
     me: (m, list) => { me = {...m, uid: m.id}; if (m.banned) { $("openBuild").hidden = true; toast("Siz shahardan chetlatilgansiz.", 0); } mine = list || []; if (mine.length) $("openBuild").textContent = "🛠 Binolarim"; applyMute(m.mutedUntil); renderMine(); },
     chatAll: list => list.forEach(m => addMsg(m, false)),
     chat: m => addMsg(m, true),
@@ -1903,6 +2014,7 @@ function openBillboardManager(){
     voice: onVoice,
     signal: s => Voice.onSignal(s).catch(() => {}),
     muted: applyMute,
+    stars: n => { if (me) me.stars = n; if (!$("buildSheet").hidden) renderControls(); },
   };
   const inClaude = !!(window.claude && typeof window.claude.use === "function");
   try {

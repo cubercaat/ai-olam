@@ -30,7 +30,7 @@ Brauzerda sinash: `DEV=1 node server.js`, keyin `http://localhost:3000/?dev=1`
 (`?dev=2`, `?dev=3` — boshqa test foydalanuvchilar). Production'da `DEV` qo'ymang.
 
 ## Shahar
-- **10 200 joy**: 51 ta nomli ko'cha × 50 uchastka × 4 tomon, har 10 uchastkada ko'ndalang ko'cha
+- **19 520 joy**: 61 ta nomli ko'cha × 80 uchastka × 4 tomon, har 10 uchastkada ko'ndalang ko'cha
 - Bino turlari: uy (4 uslub), ko'p qavatli uy, do'kon, supermarket, sartaroshxona, kafe, game club, ofis
 - Biznes binolarda nomi peshlavhada yoziladi, bosilsa tavsifi va Instagram havolasi chiqadi
 - Uzoqdagi binolar soddalashtirilgan ko'rinishda chiziladi, yaqindagilar to'liq. 10 ming bino telefonda ham sekinlashmaydi
@@ -96,3 +96,10 @@ data/db.json       ma'lumotlar (avtomatik yaratiladi, zaxira nusxa oling)
 ## Ma'lumotlar
 Hammasi `data/db.json` da. 10 ming bino uchun yetadi. Har kuni zaxira nusxa oling.
 Mini App to'lovlarida `chargeId` saqlanadi, kerak bo'lsa Stars `refundStarPayment` bilan qaytariladi.
+
+## Referal
+- Botda **👥 Referal** tugmasi: shaxsiy havola, kirganlar va uy qurganlar soni, referal balans.
+- Do'st faqat **botga yangi kirib, AI OLAM'ni ochib uy qursa** hisoblanadi (Telegram imzolagan Mini App login), shuning uchun /start bosadigan botlar hech narsa olmaydi.
+- Har bir do'st uchun mukofot admin panelda: **⚙️ Admin panel → 👥 Referal narxi** (standart 2 ⭐).
+- Referal Stars qavat, hovli, yangi bino va havo shari uchun avtomatik ishlatiladi yoki 50 ⭐ dan Telegram'ga yechib olinadi.
+
