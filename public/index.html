@@ -333,7 +333,7 @@ const KINDS = [
   {id:"ofis", name:"Ofis", emoji:"💼", biz:true},
 ];
 const KIND = Object.fromEntries(KINDS.map(k => [k.id, k]));
-const STYLES = [{id:"kulba",name:"Kulba"},{id:"gumbaz",name:"Gumbazli"},{id:"minora",name:"Minora"},{id:"zamonaviy",name:"Zamonaviy"}];
+const STYLES = [{id:"kulba",name:"Oddiy uy"},{id:"gumbaz",name:"Gumbazli"},{id:"minora",name:"Minora"},{id:"zamonaviy",name:"Zamonaviy"}];
 const WALLS = ["#f3e6cf","#e8c39e","#c9d6df","#f2a7a0","#9fd3c7","#d6c1f0","#4a5568","#1f2433"];
 const ROOFS = ["#2fb3b0","#1d5fa8","#c0392b","#f2b544","#6b4f3a","#3b3f58","#e84393"];
 const DECORS = [{id:"daraxt",name:"🌳 Daraxt"},{id:"chiroq",name:"💡 Chiroq"},{id:"bayroq",name:"🚩 Bayroq"},{id:"hovuz",name:"💧 Hovuz"}];
@@ -1584,7 +1584,7 @@ setInterval(() => {   // speaking rings
 }, 150);
 
 /* ================= Build UI ================= */
-const draft = {id:null, kind:"uy", style:"gumbaz", wall:WALLS[0], roof:ROOFS[0], floors:1, decor:["daraxt"], yard:false, yardItems:[]};
+const draft = {id:null, kind:"uy", style:"kulba", wall:WALLS[0], roof:ROOFS[0], floors:1, decor:["daraxt"], yard:false, yardItems:[]};
 const isOwnerMe = () => !!(me && me.owner);
 const unlockedNow = () => draft.id ? ((mine.find(b => b.id === draft.id) || {}).unlockedFloors || 1) : 1;
 const total = n => (CFG.floorTable.find(r => r.floor === n) || {total: 0}).total;
@@ -1624,7 +1624,7 @@ function renderMine(){
   }
 }
 function selectMine(b){
-  Object.assign(draft, {id:b.id, kind:b.kind, style:b.style || "gumbaz", wall:b.wall, roof:b.roof, floors:b.floors, decor:[...(b.decor || [])], yard:!!b.yard, yardItems:[...((b.yard && b.yard.items) || [])]});
+  Object.assign(draft, {id:b.id, kind:b.kind, style:b.style || "kulba", wall:b.wall, roof:b.roof, floors:b.floors, decor:[...(b.decor || [])], yard:!!b.yard, yardItems:[...((b.yard && b.yard.items) || [])]});
   $("bizName").value = b.name || ""; $("bizInfo").value = b.info || ""; $("adText").value = b.adText || ""; $("adLink").value = b.adLink || ""; $("monitorText").value = b.monitorText || "";
   renderControls(); updatePreview(true);
 }
